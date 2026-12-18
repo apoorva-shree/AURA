@@ -1,4 +1,4 @@
-"""Memory & Preferences page — Luminous Intelligence Settings Dashboard."""
+"""Memory & Preferences page — Dark Purple Theme, top nav, and footer."""
 
 from __future__ import annotations
 
@@ -22,7 +22,8 @@ from src.services.memory_service import (
 from src.services.session_service import is_session_isolation_enabled, resolve_session_id
 from src.ui import (
     inject_luminous_theme,
-    render_aura_sidebar,
+    render_footer,
+    render_nav,
     render_page_header,
     render_status_pill,
 )
@@ -30,12 +31,17 @@ from src.ui import (
 
 def main() -> None:
     """Render the AURA Memory & Preferences dashboard."""
-    st.set_page_config(page_title="AURA — Memory & Preferences", page_icon="🧠", layout="wide")
+    st.set_page_config(
+        page_title="AURA — Memory & Preferences",
+        page_icon="🧠",
+        layout="wide",
+        initial_sidebar_state="collapsed",
+    )
     inject_luminous_theme()
     session_id = resolve_session_id(st.session_state)
     llm_status = GeminiClient().status()
 
-    render_aura_sidebar(active_page="pages/4_Memory.py", llm_status=llm_status)
+    render_nav(active="pages/4_Memory.py", llm_status=llm_status)
 
     render_page_header(
         kicker="Privacy-First Personalization",
@@ -66,7 +72,7 @@ def main() -> None:
         st.markdown(
             '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.4rem;">'
             '<h3 style="margin:0;">Application Preferences</h3>'
-            + render_status_pill("Non-Personal Config", "emerald")
+            + render_status_pill("Non-Personal Config", "violet")
             + "</div>",
             unsafe_allow_html=True,
         )
@@ -113,7 +119,7 @@ def main() -> None:
         st.markdown(
             '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.4rem;">'
             '<h3 style="margin:0;">Add Consented Memory</h3>'
-            + render_status_pill("Consent Required", "lime")
+            + render_status_pill("Consent Required", "orchid")
             + "</div>",
             unsafe_allow_html=True,
         )
@@ -148,16 +154,17 @@ def main() -> None:
     st.subheader(f"Approved Memories Vault ({len(memories)})")
     if not memories:
         st.info("No approved memories stored yet.")
+        render_footer()
         return
 
     for mem in memories:
-        cat_pill = render_status_pill(mem["category"], "emerald")
-        consent_pill = render_status_pill("Consent Verified", "lime")
+        cat_pill = render_status_pill(mem["category"], "violet")
+        consent_pill = render_status_pill("Consent Verified", "success")
         with st.container(border=True):
             mcol1, mcol2 = st.columns([4.5, 1])
             mcol1.markdown(
                 f"""
-                <div style="font-weight:500;color:#F2F7F0;margin-bottom:0.35rem;">
+                <div style="font-weight:500;color:#F5F0FF;margin-bottom:0.35rem;">
                     #{mem['id']} — {html.escape(mem['content'])}
                 </div>
                 <div style="display:flex;gap:0.45rem;flex-wrap:wrap;align-items:center;">
@@ -175,6 +182,8 @@ def main() -> None:
     if st.button("Clear All Approved Memories"):
         clear_memories(session_id=session_id)
         st.rerun()
+
+    render_footer()
 
 
 if __name__ == "__main__":

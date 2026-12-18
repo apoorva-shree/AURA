@@ -1,4 +1,4 @@
-"""AI Playground page — Luminous Intelligence Theme with Algorithm Explanation Panel."""
+"""AI Playground page — Dark Purple Theme, top nav, Controls expander, and footer."""
 
 from __future__ import annotations
 
@@ -22,25 +22,22 @@ from src.services.search_playground_service import (
 from src.ui import (
     inject_luminous_theme,
     render_algorithm_explanation,
-    render_aura_sidebar,
+    render_footer,
+    render_nav,
     render_page_header,
 )
 from src.visualization.graph_view import build_graph_figure
 
 
-def _render_graph_search_mode() -> None:
-    preset_names = list(PLAYGROUND_PRESETS.keys()) + ["Custom Inline Graph"]
-    selected_preset = st.sidebar.selectbox("Graph Preset", preset_names)
-
+def _render_graph_search_mode(
+    selected_preset: str,
+    raw_edges: str,
+) -> None:
     if selected_preset == "Custom Inline Graph":
-        raw_edges = st.sidebar.text_area(
-            "Edges (e.g. A->B:2, B->C:3, A->C:10)",
-            value="A->B:2, B->C:3, C->A:1, A->C:10",
-        )
         parsed = parse_custom_graph_or_default(raw_edges)
         if parsed is None:
             st.error("Could not parse custom edges. Use format like `A->B:2, B->C:3`.")
-            st.stop()
+            return
         active_graph = parsed
     else:
         active_graph = PLAYGROUND_PRESETS[selected_preset]
@@ -56,7 +53,6 @@ def _render_graph_search_mode() -> None:
     with col_ctrl3:
         goal_node = st.selectbox("Goal Node", nodes, index=default_goal_idx)
 
-    # Dynamic Algorithm Explanation Panel (updates immediately on algorithm change)
     render_algorithm_explanation(algorithm_label, badge_text="Graph Search")
 
     outcome = run_playground_search(active_graph, algorithm_label, start_node, goal_node)
@@ -161,19 +157,19 @@ def _render_graph_search_mode() -> None:
 
 
 def _render_eight_puzzle_board(state: list[int]) -> None:
-    """Render a clean 3x3 Luminous tile board."""
+    """Render a clean 3x3 dark-purple tile board."""
     cells = []
     for val in state:
         if val == 0:
             cells.append(
-                '<div style="background:#07130F;border:1px dashed #244333;border-radius:10px;'
-                'height:56px;display:flex;align-items:center;justify-content:center;color:#9BAFA1;">·</div>'
+                '<div style="background:#02010a;border:1px dashed rgba(139,92,246,0.45);border-radius:10px;'
+                'height:56px;display:flex;align-items:center;justify-content:center;color:#B7A8E6;">·</div>'
             )
         else:
             cells.append(
-                f'<div style="background:#143125;border:1px solid #65DDA0;border-radius:10px;'
+                f'<div style="background:rgba(18,10,46,0.92);border:1px solid #8B5CF6;border-radius:10px;'
                 f'height:56px;display:flex;align-items:center;justify-content:center;'
-                f'font-weight:700;font-size:1.15rem;color:#B6FF65;">{val}</div>'
+                f'font-weight:700;font-size:1.15rem;color:#C084FC;box-shadow:0 0 12px rgba(139,92,246,0.28);">{val}</div>'
             )
     st.markdown(
         '<div style="display:grid;grid-template-columns:repeat(3,64px);gap:8px;margin:0.5rem 0 1rem 0;">'
@@ -262,34 +258,53 @@ def _render_wumpus_mode() -> None:
 
 def main() -> None:
     """Render the AURA AI Playground."""
-    st.set_page_config(page_title="AURA — AI Playground", page_icon="🕸️", layout="wide")
+    st.set_page_config(
+        page_title="AURA — AI Playground",
+        page_icon="🕸️",
+        layout="wide",
+        initial_sidebar_state="collapsed",
+    )
     inject_luminous_theme()
     llm_status = GeminiClient().status()
 
-    render_aura_sidebar(active_page="pages/2_AI_Playground.py", llm_status=llm_status)
-
-    mode = st.sidebar.radio(
-        "Playground Mode",
-        ["Graph Search", "8-Puzzle (A*)", "Towers of Hanoi", "Wumpus World"],
-    )
+    render_nav(active="pages/2_AI_Playground.py", llm_status=llm_status)
 
     render_page_header(
         kicker="Interactive AI Sandbox",
         title="AI Playground",
         subtitle=(
             "Explore search algorithms and classical AI puzzles with dynamic step-by-step "
-            "explanations, Luminous graph views, and independent validation."
+            "explanations, graph visualizations, and independent validation."
         ),
     )
 
+    with st.expander("Controls", expanded=True):
+        mode = st.radio(
+            "Playground Mode",
+            ["Graph Search", "8-Puzzle (A*)", "Towers of Hanoi", "Wumpus World"],
+            horizontal=True,
+        )
+        preset_names = list(PLAYGROUND_PRESETS.keys()) + ["Custom Inline Graph"]
+        selected_preset = PLAYGROUND_PRESETS and preset_names[0]
+        raw_edges = "A->B:2, B->C:3, C->A:1, A->C:10"
+        if mode == "Graph Search":
+            selected_preset = st.selectbox("Graph Preset", preset_names)
+            if selected_preset == "Custom Inline Graph":
+                raw_edges = st.text_area(
+                    "Edges (e.g. A->B:2, B->C:3, A->C:10)",
+                    value=raw_edges,
+                )
+
     if mode == "Graph Search":
-        _render_graph_search_mode()
+        _render_graph_search_mode(selected_preset, raw_edges)
     elif mode == "8-Puzzle (A*)":
         _render_eight_puzzle_mode()
     elif mode == "Towers of Hanoi":
         _render_hanoi_mode()
     else:
         _render_wumpus_mode()
+
+    render_footer()
 
 
 if __name__ == "__main__":

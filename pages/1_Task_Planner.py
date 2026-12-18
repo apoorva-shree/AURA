@@ -1,4 +1,4 @@
-"""Task Planner page — Luminous Intelligence Theme."""
+"""Task Planner page — Dark Purple Theme, top nav, Controls expander, and footer."""
 
 from __future__ import annotations
 
@@ -22,7 +22,8 @@ from src.services.task_service import (
 )
 from src.ui import (
     inject_luminous_theme,
-    render_aura_sidebar,
+    render_footer,
+    render_nav,
     render_page_header,
     render_status_pill,
 )
@@ -34,9 +35,9 @@ from src.visualization.schedule_view import (
 
 def _priority_badge(priority: int) -> str:
     if priority >= 5:
-        return render_status_pill(f"P{priority} Critical", "lime")
+        return render_status_pill(f"P{priority} Critical", "orchid")
     if priority == 4:
-        return render_status_pill(f"P{priority} High", "emerald")
+        return render_status_pill(f"P{priority} High", "violet")
     if priority == 3:
         return render_status_pill(f"P{priority} Medium", "warn")
     return render_status_pill(f"P{priority} Low", "default")
@@ -92,7 +93,12 @@ def _render_optimization_panel(label: str, outcome: dict[str, Any]) -> None:
 
 def main() -> None:
     """Render the AURA Task Planner page."""
-    st.set_page_config(page_title="AURA — Task Planner", page_icon="📅", layout="wide")
+    st.set_page_config(
+        page_title="AURA — Task Planner",
+        page_icon="📅",
+        layout="wide",
+        initial_sidebar_state="collapsed",
+    )
     inject_luminous_theme()
     session_id = resolve_session_id(st.session_state)
     llm_status = GeminiClient().status()
@@ -102,32 +108,7 @@ def main() -> None:
     default_opt_idx = 1 if prefs.get("default_optimizer") == "hill_climbing" else 0
     default_seed = int(prefs.get("default_seed", 42))
 
-    render_aura_sidebar(active_page="pages/1_Task_Planner.py", llm_status=llm_status)
-
-    with st.sidebar:
-        st.subheader("Optimization Settings")
-        available_hours = st.number_input(
-            "Available Hours",
-            min_value=0.0,
-            max_value=24.0,
-            value=default_hours,
-            step=0.5,
-        )
-        optimizer_choice = st.selectbox(
-            "Optimizer",
-            ["Simulated Annealing", "Hill Climbing", "Compare Both"],
-            index=default_opt_idx,
-        )
-        seed = st.number_input(
-            "Random Seed", min_value=0, max_value=100000, value=default_seed, step=1
-        )
-        st.divider()
-        if st.button("Load Sample Tasks", width="stretch"):
-            seed_sample_tasks(session_id=session_id)
-            st.rerun()
-        if st.button("Clear All Tasks", width="stretch"):
-            clear_tasks(session_id=session_id)
-            st.rerun()
+    render_nav(active="pages/1_Task_Planner.py", llm_status=llm_status)
 
     render_page_header(
         kicker="Constrained Optimization",
@@ -137,6 +118,35 @@ def main() -> None:
             "and Simulated Annealing under strict hour and deadline constraints."
         ),
     )
+
+    with st.expander("Controls", expanded=True):
+        c_hr, c_opt, c_seed, c_load, c_clr = st.columns([1.1, 1.5, 1.0, 1.1, 1.1], vertical_alignment="bottom")
+        with c_hr:
+            available_hours = st.number_input(
+                "Available Hours",
+                min_value=0.0,
+                max_value=24.0,
+                value=default_hours,
+                step=0.5,
+            )
+        with c_opt:
+            optimizer_choice = st.selectbox(
+                "Optimizer",
+                ["Simulated Annealing", "Hill Climbing", "Compare Both"],
+                index=default_opt_idx,
+            )
+        with c_seed:
+            seed = st.number_input(
+                "Random Seed", min_value=0, max_value=100000, value=default_seed, step=1
+            )
+        with c_load:
+            if st.button("Load Sample Tasks", width="stretch"):
+                seed_sample_tasks(session_id=session_id)
+                st.rerun()
+        with c_clr:
+            if st.button("Clear All Tasks", width="stretch"):
+                clear_tasks(session_id=session_id)
+                st.rerun()
 
     with st.expander("Add New Task", expanded=True):
         with st.form("add_task_form", clear_on_submit=True):
@@ -184,7 +194,8 @@ def main() -> None:
     st.subheader(f"Task Backlog ({len(tasks)})")
 
     if not tasks:
-        st.info("No tasks yet. Add tasks above or click **Load Sample Tasks** in the sidebar.")
+        st.info("No tasks yet. Add tasks above or click **Load Sample Tasks** in Controls.")
+        render_footer()
         return
 
     for task in tasks:
@@ -192,9 +203,9 @@ def main() -> None:
             f"Due {task['deadline_hour']:g}h" if task["deadline_hour"] is not None else "No deadline"
         )
         status_pill = (
-            render_status_pill("Done", "emerald")
+            render_status_pill("Done", "success")
             if task["status"] == "done"
-            else render_status_pill("Pending", "lime")
+            else render_status_pill("Pending", "violet")
         )
         prio_pill = _priority_badge(int(task["priority"]))
         cat_pill = render_status_pill(task["category"].title(), "default")
@@ -203,7 +214,7 @@ def main() -> None:
             tcol1, tcol2, tcol3, tcol4 = st.columns([3.3, 1.1, 1.1, 0.9])
             tcol1.markdown(
                 f"""
-                <div style="font-weight:600;font-size:0.98rem;color:#F2F7F0;margin-bottom:0.3rem;">
+                <div style="font-weight:600;font-size:0.98rem;color:#F5F0FF;margin-bottom:0.3rem;">
                     {html.escape(task['title'])}
                 </div>
                 <div style="display:flex;gap:0.4rem;flex-wrap:wrap;align-items:center;">
@@ -240,6 +251,7 @@ def main() -> None:
     pending_tasks = [t for t in tasks if t["status"] == "pending"]
     if not pending_tasks:
         st.info("All tasks are marked done. Reopen or add a pending task to optimize a schedule.")
+        render_footer()
         return
 
     st.divider()
@@ -279,6 +291,8 @@ def main() -> None:
             build_convergence_figure({"Simulated Annealing": sa["result"]["history"]}),
             width="stretch",
         )
+
+    render_footer()
 
 
 if __name__ == "__main__":

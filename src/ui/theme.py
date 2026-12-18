@@ -1,53 +1,38 @@
-"""Luminous Intelligence design tokens and modular CSS injection for Streamlit."""
+"""AURA Dark Purple Theme & shared CSS injection (sidebar completely hidden)."""
 
 from __future__ import annotations
 
 import streamlit as st
 
 PALETTE: dict[str, str] = {
-    "bg_primary": "#07130F",
-    "bg_secondary": "#0C1E17",
-    "bg_card": "#10271D",
-    "bg_card_elevated": "#143125",
-    "accent_lime": "#B6FF65",
-    "accent_emerald": "#65DDA0",
-    "text_primary": "#F2F7F0",
-    "text_secondary": "#9BAFA1",
-    "border": "#244333",
-    "border_glow": "rgba(182, 255, 101, 0.35)",
-    "danger": "#FB7185",
+    "bg_primary": "#02010a",
+    "bg_secondary": "#0c0620",
+    "bg_panel": "rgba(18, 10, 46, 0.85)",
+    "accent_primary": "#8B5CF6",
+    "accent_deep": "#6D28D9",
+    "accent_orchid": "#C084FC",
+    "text_primary": "#F5F0FF",
+    "text_muted": "#B7A8E6",
+    "border": "rgba(139, 92, 246, 0.35)",
+    "success": "#22C55E",
     "warning": "#FBBF24",
+    "danger": "#FB7185",
 }
 
-_LUMINOUS_CSS = """
+_SHARED_CSS = """
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
 
 :root {
-    --aura-bg: #07130F;
-    --aura-bg-2: #0C1E17;
-    --aura-card: #10271D;
-    --aura-card-2: #143125;
-    --aura-lime: #B6FF65;
-    --aura-emerald: #65DDA0;
-    --aura-text: #F2F7F0;
-    --aura-muted: #9BAFA1;
-    --aura-border: #244333;
-}
-
-@keyframes auraAmbientPulse {
-    0%, 100% { opacity: 0.85; transform: scale(1); }
-    50% { opacity: 1; transform: scale(1.03); }
-}
-
-@keyframes auraFireflyFloat {
-    0%, 100% { transform: translateY(0px); }
-    50% { transform: translateY(-4px); }
-}
-
-@keyframes auraGlowPulse {
-    0%, 100% { box-shadow: 0 0 12px rgba(182, 255, 101, 0.22); }
-    50% { box-shadow: 0 0 22px rgba(182, 255, 101, 0.48); }
+    --aura-bg: #02010a;
+    --aura-bg-2: #0c0620;
+    --aura-panel: rgba(18, 10, 46, 0.85);
+    --aura-accent: #8B5CF6;
+    --aura-deep: #6D28D9;
+    --aura-orchid: #C084FC;
+    --aura-text: #F5F0FF;
+    --aura-muted: #B7A8E6;
+    --aura-border: rgba(139, 92, 246, 0.35);
 }
 
 @keyframes auraFadeIn {
@@ -55,7 +40,21 @@ _LUMINOUS_CSS = """
     to { opacity: 1; transform: translateY(0px); }
 }
 
-/* Global canvas with subtle ambient forest-lime lighting */
+@keyframes auraAmbientGlow {
+    0%, 100% { opacity: 0.75; }
+    50% { opacity: 1; }
+}
+
+/* Completely remove Streamlit sidebar & collapse controls */
+[data-testid="stSidebar"],
+[data-testid="stSidebarCollapsedControl"],
+[data-testid="collapsedControl"],
+[data-testid="stSidebarNav"] {
+    display: none !important;
+    width: 0 !important;
+}
+
+/* Global canvas */
 html, body, [data-testid="stAppViewContainer"] {
     background-color: var(--aura-bg) !important;
     color: var(--aura-text) !important;
@@ -65,27 +64,27 @@ html, body, [data-testid="stAppViewContainer"] {
 [data-testid="stAppViewContainer"]::before {
     content: "";
     position: fixed;
-    top: -18%;
-    right: -8%;
+    top: -15%;
+    right: -10%;
     width: 520px;
     height: 520px;
-    background: radial-gradient(circle, rgba(182, 255, 101, 0.08) 0%, rgba(101, 221, 160, 0.04) 40%, transparent 72%);
+    background: radial-gradient(circle, rgba(139, 92, 246, 0.14) 0%, rgba(109, 40, 217, 0.06) 45%, transparent 72%);
     pointer-events: none;
     z-index: 0;
-    animation: auraAmbientPulse 9s ease-in-out infinite;
+    animation: auraAmbientGlow 8s ease-in-out infinite;
 }
 
 [data-testid="stHeader"] {
-    background: rgba(7, 19, 15, 0.72) !important;
-    backdrop-filter: blur(12px);
-    border-bottom: 1px solid rgba(36, 67, 51, 0.45);
+    background: transparent !important;
+    border-bottom: none !important;
+    height: 0.5rem !important;
 }
 
 .main .block-container {
-    padding-top: 1.6rem;
-    padding-bottom: 3rem;
-    max-width: 1200px;
-    animation: auraFadeIn 0.35s ease-out;
+    padding-top: 0.6rem !important;
+    padding-bottom: 2.5rem !important;
+    max-width: 1180px !important;
+    animation: auraFadeIn 0.3s ease-out;
 }
 
 h1, h2, h3, .aura-display-font {
@@ -96,98 +95,83 @@ h1, h2, h3, .aura-display-font {
 
 code, pre {
     font-family: 'JetBrains Mono', monospace !important;
+    background: rgba(18, 10, 46, 0.9) !important;
+    color: #E9D5FF !important;
 }
 
-/* Hide Streamlit's unstyled default multipage list so custom AURA nav shines */
-[data-testid="stSidebarNav"] {
-    display: none !important;
+/* Sticky Top Navigation Bar (solid surface, no backdrop-filter) */
+.st-key-aura_topnav {
+    position: sticky;
+    top: 0;
+    z-index: 999;
+    background: rgba(8, 4, 24, 0.95);
+    border: 1px solid rgba(139, 92, 246, 0.35);
+    border-radius: 16px;
+    padding: 0.45rem 0.9rem;
+    margin-bottom: 1.1rem;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
 }
 
-/* Sidebar styling */
-[data-testid="stSidebar"] {
-    background: linear-gradient(180deg, #091913 0%, #07130F 100%) !important;
-    border-right: 1px solid var(--aura-border) !important;
-}
-
-[data-testid="stSidebar"] .block-container {
-    padding-top: 1.1rem;
-}
-
-/* Navigation links inside custom sidebar */
-[data-testid="stSidebar"] [data-testid="stPageLink-NavLink"] {
-    background: rgba(16, 39, 29, 0.45);
+.st-key-aura_topnav [data-testid="stPageLink-NavLink"] {
+    background: transparent;
     border: 1px solid transparent;
-    border-radius: 12px;
-    padding: 0.55rem 0.85rem;
-    margin-bottom: 0.32rem;
-    transition: all 0.2s ease;
+    border-radius: 999px;
+    padding: 0.35rem 0.65rem;
+    justify-content: center;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
-[data-testid="stSidebar"] [data-testid="stPageLink-NavLink"]:hover {
-    background: rgba(20, 49, 37, 0.9);
-    border-color: rgba(101, 221, 160, 0.4);
-    transform: translateX(3px);
+.st-key-aura_topnav [data-testid="stPageLink-NavLink"]:hover {
+    background: rgba(139, 92, 246, 0.16);
+    border-color: rgba(192, 132, 252, 0.4);
 }
 
-[data-testid="stSidebar"] [data-testid="stPageLink-NavLink"][aria-current="page"] {
-    background: linear-gradient(90deg, rgba(182, 255, 101, 0.16) 0%, rgba(101, 221, 160, 0.08) 100%);
-    border-color: rgba(182, 255, 101, 0.55);
-    box-shadow: 0 0 16px rgba(182, 255, 101, 0.14);
+.st-key-aura_topnav [data-testid="stPageLink-NavLink"][aria-current="page"] {
+    background: rgba(139, 92, 246, 0.26) !important;
+    border: 1px solid rgba(192, 132, 252, 0.65) !important;
+    box-shadow: 0 0 16px rgba(139, 92, 246, 0.42);
 }
 
-[data-testid="stSidebar"] [data-testid="stPageLink-NavLink"] p {
-    font-weight: 500;
-    font-size: 0.92rem;
-    color: var(--aura-text);
+.st-key-aura_topnav [data-testid="stPageLink-NavLink"] p {
+    font-size: 0.84rem !important;
+    font-weight: 500 !important;
+    color: var(--aura-text) !important;
+    white-space: nowrap;
 }
 
-/* Hero & Page Header */
+/* Hero & Page Headers */
 .aura-hero {
-    background: linear-gradient(135deg, rgba(16, 39, 29, 0.92) 0%, rgba(12, 30, 23, 0.88) 65%, rgba(22, 56, 40, 0.72) 100%);
-    border: 1px solid rgba(101, 221, 160, 0.28);
+    background: linear-gradient(135deg, rgba(18, 10, 46, 0.92) 0%, rgba(12, 6, 32, 0.94) 65%, rgba(45, 20, 95, 0.72) 100%);
+    border: 1px solid var(--aura-border);
     border-radius: 20px;
-    padding: 1.65rem 1.85rem;
-    margin-bottom: 1.35rem;
-    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(182, 255, 101, 0.12);
-    backdrop-filter: blur(14px);
-    position: relative;
-    overflow: hidden;
-}
-
-.aura-hero::after {
-    content: "";
-    position: absolute;
-    top: -40px;
-    right: -40px;
-    width: 190px;
-    height: 190px;
-    background: radial-gradient(circle, rgba(182, 255, 101, 0.14), transparent 70%);
-    pointer-events: none;
+    padding: 1.45rem 1.75rem;
+    margin-bottom: 1.15rem;
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(192, 132, 252, 0.18);
 }
 
 .aura-hero-row {
     display: flex;
     align-items: center;
-    gap: 1.15rem;
+    gap: 1.1rem;
     flex-wrap: wrap;
 }
 
 .aura-mascot-wrap {
-    width: 60px;
-    height: 60px;
-    border-radius: 16px;
-    background: rgba(7, 19, 15, 0.75);
-    border: 1px solid rgba(182, 255, 101, 0.38);
+    width: 54px;
+    height: 54px;
+    border-radius: 15px;
+    background: radial-gradient(ellipse at 32% 22%, #c3a2ff 0%, #6f3cf5 45%, #2c0f8f 85%, #1a0a60 100%);
+    border: 1.5px solid rgba(205, 180, 255, 0.72);
+    box-shadow: 0 0 24px rgba(139, 92, 246, 0.45), inset 0 0 14px rgba(215, 190, 255, 0.45);
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    animation: auraFireflyFloat 4.5s ease-in-out infinite, auraGlowPulse 4s ease-in-out infinite;
 }
 
 .aura-hero-title {
     font-family: 'Space Grotesk', sans-serif;
-    font-size: 1.75rem;
+    font-size: 1.65rem;
     font-weight: 700;
     margin: 0;
     color: var(--aura-text);
@@ -195,19 +179,19 @@ code, pre {
 }
 
 .aura-hero-sub {
-    margin: 0.35rem 0 0 0;
+    margin: 0.3rem 0 0 0;
     color: var(--aura-muted);
-    font-size: 0.98rem;
+    font-size: 0.95rem;
     line-height: 1.45;
 }
 
 .aura-page-header {
-    background: linear-gradient(135deg, rgba(16, 39, 29, 0.85) 0%, rgba(12, 30, 23, 0.9) 100%);
+    background: linear-gradient(135deg, rgba(18, 10, 46, 0.88) 0%, rgba(12, 6, 32, 0.92) 100%);
     border: 1px solid var(--aura-border);
     border-radius: 18px;
-    padding: 1.25rem 1.5rem;
-    margin-bottom: 1.25rem;
-    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+    padding: 1.2rem 1.45rem;
+    margin-bottom: 1.1rem;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.34);
 }
 
 .aura-kicker {
@@ -216,46 +200,30 @@ code, pre {
     font-weight: 600;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: var(--aura-lime);
-    background: rgba(182, 255, 101, 0.1);
-    border: 1px solid rgba(182, 255, 101, 0.28);
+    color: var(--aura-orchid);
+    background: rgba(139, 92, 246, 0.16);
+    border: 1px solid rgba(192, 132, 252, 0.4);
     border-radius: 999px;
     padding: 0.18rem 0.62rem;
-    margin-bottom: 0.5rem;
+    margin-bottom: 0.45rem;
 }
 
-/* Reusable cards */
-.aura-card {
-    background: rgba(16, 39, 29, 0.82);
-    border: 1px solid var(--aura-border);
-    border-radius: 16px;
-    padding: 1.1rem 1.25rem;
-    margin-bottom: 0.9rem;
-    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.24);
-    transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-.aura-card:hover {
-    border-color: rgba(101, 221, 160, 0.48);
-    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.32);
-}
-
+/* Explanation Panel */
 .aura-explain-card {
-    background: linear-gradient(145deg, rgba(16, 39, 29, 0.92) 0%, rgba(11, 28, 21, 0.94) 100%);
-    border: 1px solid rgba(101, 221, 160, 0.35);
-    border-left: 3px solid var(--aura-lime);
+    background: linear-gradient(145deg, rgba(18, 10, 46, 0.92) 0%, rgba(10, 5, 28, 0.95) 100%);
+    border: 1px solid var(--aura-border);
+    border-left: 3px solid var(--aura-accent);
     border-radius: 16px;
     padding: 1.15rem 1.35rem;
     margin: 0.85rem 0 1.15rem 0;
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
-    animation: auraFadeIn 0.28s ease-out;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.34);
 }
 
 .aura-explain-title {
     font-family: 'Space Grotesk', sans-serif;
     font-size: 1.08rem;
     font-weight: 700;
-    color: var(--aura-lime);
+    color: var(--aura-orchid);
     margin: 0 0 0.4rem 0;
 }
 
@@ -283,11 +251,11 @@ code, pre {
     grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
     gap: 0.65rem;
     padding-top: 0.7rem;
-    border-top: 1px solid rgba(36, 67, 51, 0.75);
+    border-top: 1px solid rgba(139, 92, 246, 0.25);
 }
 
 .aura-meta-chip {
-    background: rgba(7, 19, 15, 0.65);
+    background: rgba(8, 4, 24, 0.72);
     border: 1px solid var(--aura-border);
     border-radius: 10px;
     padding: 0.5rem 0.7rem;
@@ -297,109 +265,109 @@ code, pre {
 
 .aura-meta-chip strong {
     display: block;
-    color: var(--aura-emerald);
+    color: var(--aura-orchid);
     font-size: 0.73rem;
     text-transform: uppercase;
     letter-spacing: 0.05em;
     margin-bottom: 0.15rem;
 }
 
-/* Pill badges */
+/* Pill badges (green strictly reserved for genuine validated/success status) */
 .aura-pill {
     display: inline-flex;
     align-items: center;
-    gap: 0.38rem;
+    gap: 0.35rem;
     padding: 0.22rem 0.65rem;
     border-radius: 999px;
-    font-size: 0.76rem;
+    font-size: 0.75rem;
     font-weight: 600;
     border: 1px solid var(--aura-border);
-    background: rgba(16, 39, 29, 0.8);
+    background: rgba(18, 10, 46, 0.85);
     color: var(--aura-text);
 }
 
-.aura-pill-lime {
-    background: rgba(182, 255, 101, 0.12);
-    border-color: rgba(182, 255, 101, 0.45);
-    color: var(--aura-lime);
+.aura-pill-violet {
+    background: rgba(139, 92, 246, 0.18);
+    border-color: rgba(192, 132, 252, 0.52);
+    color: #DDD6FE;
 }
 
-.aura-pill-emerald {
-    background: rgba(101, 221, 160, 0.12);
-    border-color: rgba(101, 221, 160, 0.42);
-    color: var(--aura-emerald);
+.aura-pill-orchid {
+    background: rgba(192, 132, 252, 0.15);
+    border-color: rgba(192, 132, 252, 0.45);
+    color: #C084FC;
+}
+
+.aura-pill-success {
+    background: rgba(34, 197, 94, 0.14);
+    border-color: rgba(34, 197, 94, 0.48);
+    color: #4ADE80;
 }
 
 .aura-pill-warn {
-    background: rgba(251, 191, 36, 0.12);
-    border-color: rgba(251, 191, 36, 0.42);
+    background: rgba(251, 191, 36, 0.14);
+    border-color: rgba(251, 191, 36, 0.45);
     color: #FBBF24;
 }
 
 .aura-pill-danger {
-    background: rgba(251, 113, 133, 0.12);
-    border-color: rgba(251, 113, 133, 0.42);
+    background: rgba(251, 113, 133, 0.14);
+    border-color: rgba(251, 113, 133, 0.45);
     color: #FB7185;
 }
 
-/* Metric cards */
+/* Metrics */
 [data-testid="stMetric"] {
-    background: rgba(16, 39, 29, 0.85) !important;
+    background: var(--aura-panel) !important;
     border: 1px solid var(--aura-border) !important;
     border-radius: 14px !important;
     padding: 0.85rem 1rem !important;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
-    transition: border-color 0.2s ease, transform 0.2s ease;
-}
-
-[data-testid="stMetric"]:hover {
-    border-color: rgba(182, 255, 101, 0.45) !important;
-    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
 }
 
 [data-testid="stMetricLabel"] p {
     color: var(--aura-muted) !important;
     font-size: 0.8rem !important;
-    font-weight: 500 !important;
 }
 
 [data-testid="stMetricValue"] {
-    color: var(--aura-lime) !important;
+    color: var(--aura-orchid) !important;
     font-family: 'Space Grotesk', sans-serif !important;
 }
 
 /* Buttons */
 .stButton > button, .stFormSubmitButton > button {
-    background: linear-gradient(135deg, #143125 0%, #10271D 100%) !important;
+    background: rgba(18, 10, 46, 0.9) !important;
     color: var(--aura-text) !important;
     border: 1px solid var(--aura-border) !important;
     border-radius: 12px !important;
     font-weight: 600 !important;
-    transition: all 0.2s ease !important;
+    transition: transform 0.2s ease, box-shadow 0.2s ease !important;
 }
 
 .stButton > button:hover, .stFormSubmitButton > button:hover {
-    border-color: var(--aura-lime) !important;
-    color: var(--aura-lime) !important;
-    box-shadow: 0 0 16px rgba(182, 255, 101, 0.18) !important;
+    border-color: var(--aura-orchid) !important;
+    color: var(--aura-orchid) !important;
+    box-shadow: 0 0 16px rgba(139, 92, 246, 0.28) !important;
     transform: translateY(-1px);
 }
 
 .stButton > button[kind="primary"], .stFormSubmitButton > button[kind="primary"] {
-    background: linear-gradient(135deg, #B6FF65 0%, #65DDA0 100%) !important;
-    color: #07130F !important;
-    border: none !important;
+    background: linear-gradient(135deg, #8B5CF6 0%, #6D28D9 100%) !important;
+    color: #F5F0FF !important;
+    border: 1px solid rgba(192, 132, 252, 0.55) !important;
 }
 
 .stButton > button[kind="primary"]:hover, .stFormSubmitButton > button[kind="primary"]:hover {
-    color: #07130F !important;
-    box-shadow: 0 0 22px rgba(182, 255, 101, 0.4) !important;
+    box-shadow: 0 0 24px rgba(139, 92, 246, 0.45) !important;
 }
 
-/* Inputs, Selectboxes, Forms, Expanders */
-[data-testid="stForm"], [data-testid="stExpander"] {
-    background: rgba(16, 39, 29, 0.72) !important;
-    border: 1px solid var(--aura-border) !important;
+/* Panels, Expanders, Containers, Inputs, Tables */
+[data-testid="stForm"],
+[data-testid="stExpander"],
+[data-testid="stVerticalBlockBorderWrapper"] {
+    background: rgba(18, 10, 46, 0.78) !important;
+    border-color: var(--aura-border) !important;
     border-radius: 16px !important;
 }
 
@@ -407,58 +375,88 @@ code, pre {
 [data-testid="stNumberInput"] input,
 [data-testid="stTextArea"] textarea,
 [data-baseweb="select"] > div {
-    background-color: #0C1E17 !important;
+    background-color: #0c0620 !important;
     border-color: var(--aura-border) !important;
     border-radius: 10px !important;
     color: var(--aura-text) !important;
 }
 
-/* Chat messages */
+[data-testid="stDataFrame"] {
+    border: 1px solid var(--aura-border) !important;
+    border-radius: 12px !important;
+}
+
+/* Chat bubbles & input */
 [data-testid="stChatMessage"] {
-    background: rgba(16, 39, 29, 0.76) !important;
+    background: var(--aura-panel) !important;
     border: 1px solid var(--aura-border) !important;
     border-radius: 16px !important;
     padding: 0.95rem 1.15rem !important;
     margin-bottom: 0.75rem !important;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
-    animation: auraFadeIn 0.25s ease-out;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
 }
 
 [data-testid="stChatInput"] {
-    background: rgba(12, 30, 23, 0.94) !important;
-    border: 1px solid rgba(101, 221, 160, 0.35) !important;
+    background: rgba(18, 10, 46, 0.92) !important;
+    border: 1px solid var(--aura-border) !important;
     border-radius: 16px !important;
-    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.35);
 }
 
 [data-testid="stChatInput"]:focus-within {
-    border-color: var(--aura-lime) !important;
-    box-shadow: 0 0 18px rgba(182, 255, 101, 0.24) !important;
+    border-color: var(--aura-orchid) !important;
+    box-shadow: 0 0 18px rgba(139, 92, 246, 0.3) !important;
 }
 
 [data-testid="stChatInput"] button {
-    background: linear-gradient(135deg, #B6FF65 0%, #65DDA0 100%) !important;
-    color: #07130F !important;
+    background: linear-gradient(135deg, #8B5CF6 0%, #6D28D9 100%) !important;
+    color: #F5F0FF !important;
     border-radius: 10px !important;
 }
 
-/* Responsive adjustments */
+/* Footer */
+.st-key-aura_footer {
+    margin-top: 2.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid rgba(139, 92, 246, 0.35);
+    background: rgba(8, 4, 24, 0.65);
+    border-radius: 16px;
+    padding: 1.25rem 1.25rem 0.9rem 1.25rem;
+}
+
+.st-key-aura_footer [data-testid="stPageLink-NavLink"] {
+    padding: 0.12rem 0.25rem !important;
+    background: transparent !important;
+    border: none !important;
+}
+
+.st-key-aura_footer [data-testid="stPageLink-NavLink"] p {
+    font-size: 0.84rem !important;
+    color: var(--aura-muted) !important;
+}
+
+.st-key-aura_footer [data-testid="stPageLink-NavLink"]:hover p {
+    color: var(--aura-orchid) !important;
+}
+
 @media (max-width: 900px) {
     .main .block-container {
-        padding-left: 1rem;
-        padding-right: 1rem;
-    }
-    .aura-hero {
-        padding: 1.15rem 1.15rem;
+        padding-left: 0.85rem !important;
+        padding-right: 0.85rem !important;
     }
     .aura-hero-title {
-        font-size: 1.38rem;
+        font-size: 1.35rem;
     }
 }
 </style>
 """
 
 
+@st.cache_data(show_spinner=False)
+def _get_shared_css() -> str:
+    """Return cached shared CSS string once per process."""
+    return _SHARED_CSS
+
+
 def inject_luminous_theme() -> None:
-    """Inject the Luminous Intelligence CSS design system into the active page."""
-    st.markdown(_LUMINOUS_CSS, unsafe_allow_html=True)
+    """Inject the dark purple AURA CSS design system and hide the sidebar."""
+    st.markdown(_get_shared_css(), unsafe_allow_html=True)

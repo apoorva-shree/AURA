@@ -217,35 +217,27 @@ def render_algorithm_explanation(
 
     steps_html = "".join(f"<li>{html.escape(step)}</li>" for step in info["steps"])
     badge_html = (
-        f'<span class="aura-pill aura-pill-lime" style="margin-left:auto;">{html.escape(badge_text)}</span>'
+        f'<span class="aura-pill aura-pill-violet" style="margin-left:auto;">{html.escape(badge_text)}</span>'
         if badge_text
         else ""
     )
 
-    st.markdown(
-        f"""
+    card_html = " ".join(
+        line.strip()
+        for line in f"""
         <div class="aura-explain-card">
-            <div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;margin-bottom:0.35rem;">
-                <div class="aura-explain-title" style="margin:0;">{html.escape(info['title'])}</div>
-                {badge_html}
-            </div>
-            <p class="aura-explain-summary">{html.escape(info['summary'])}</p>
-            <ol class="aura-explain-steps">{steps_html}</ol>
-            <div class="aura-explain-meta">
-                <div class="aura-meta-chip">
-                    <strong>Best for</strong>
-                    {html.escape(info['best_for'])}
-                </div>
-                <div class="aura-meta-chip">
-                    <strong>Key idea</strong>
-                    {html.escape(info['key_idea'])}
-                </div>
-                <div class="aura-meta-chip">
-                    <strong>Output</strong>
-                    {html.escape(info['output'])}
-                </div>
-            </div>
+          <div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;margin-bottom:0.35rem;">
+            <div class="aura-explain-title" style="margin:0;">{html.escape(info['title'])}</div>
+            {badge_html}
+          </div>
+          <p class="aura-explain-summary">{html.escape(info['summary'])}</p>
+          <ol class="aura-explain-steps">{steps_html}</ol>
+          <div class="aura-explain-meta">
+            <div class="aura-meta-chip"><strong>Best for</strong>{html.escape(info['best_for'])}</div>
+            <div class="aura-meta-chip"><strong>Key idea</strong>{html.escape(info['key_idea'])}</div>
+            <div class="aura-meta-chip"><strong>Output</strong>{html.escape(info['output'])}</div>
+          </div>
         </div>
-        """,
-        unsafe_allow_html=True,
+        """.splitlines()
     )
+    st.markdown(card_html, unsafe_allow_html=True)

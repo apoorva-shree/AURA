@@ -1,4 +1,4 @@
-"""Probabilistic Reasoning page — Luminous Intelligence Theme with Model Explanation Panel."""
+"""Probabilistic Reasoning page — Dark Purple Theme, top nav, Controls expander, and footer."""
 
 from __future__ import annotations
 
@@ -14,7 +14,8 @@ from src.services.probability_service import (
 from src.ui import (
     inject_luminous_theme,
     render_algorithm_explanation,
-    render_aura_sidebar,
+    render_footer,
+    render_nav,
     render_page_header,
 )
 from src.visualization.probability_view import (
@@ -129,16 +130,16 @@ def _render_hmm_mode() -> None:
 
 def main() -> None:
     """Render the AURA Probabilistic Reasoning page."""
-    st.set_page_config(page_title="AURA — Probabilistic AI", page_icon="🎲", layout="wide")
+    st.set_page_config(
+        page_title="AURA — Probabilistic AI",
+        page_icon="🎲",
+        layout="wide",
+        initial_sidebar_state="collapsed",
+    )
     inject_luminous_theme()
     llm_status = GeminiClient().status()
 
-    render_aura_sidebar(active_page="pages/3_Probabilistic.py", llm_status=llm_status)
-
-    mode = st.sidebar.radio(
-        "Probabilistic Model",
-        ["Bayesian Network", "Gaussian Mixture (EM)", "HMM (Forward & Viterbi)"],
-    )
+    render_nav(active="pages/3_Probabilistic.py", llm_status=llm_status)
 
     render_page_header(
         kicker="Uncertainty & Inference",
@@ -149,12 +150,21 @@ def main() -> None:
         ),
     )
 
+    with st.expander("Controls", expanded=True):
+        mode = st.radio(
+            "Probabilistic Model",
+            ["Bayesian Network", "Gaussian Mixture (EM)", "HMM (Forward & Viterbi)"],
+            horizontal=True,
+        )
+
     if mode == "Bayesian Network":
         _render_bn_mode()
     elif mode == "Gaussian Mixture (EM)":
         _render_gmm_mode()
     else:
         _render_hmm_mode()
+
+    render_footer()
 
 
 if __name__ == "__main__":
