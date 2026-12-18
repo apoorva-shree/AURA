@@ -29,7 +29,6 @@ Unlike conventional LLM-based chatbots, AURA performs its core reasoning using a
 
 ## 🖥️ Application Preview
 
-Add your screenshots in `docs/screenshots/` and use the following layout.
 
 ### Home Dashboard
 
