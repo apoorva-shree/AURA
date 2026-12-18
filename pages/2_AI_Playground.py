@@ -1,9 +1,10 @@
-"""AI Playground page for graph search and classical AI problem-solving."""
+"""AI Playground page — Luminous Intelligence Theme with Algorithm Explanation Panel."""
 
 from __future__ import annotations
 
 import streamlit as st
 
+from src.llm.gemini_client import GeminiClient
 from src.services.puzzle_service import (
     EIGHT_PUZZLE_PRESETS,
     WUMPUS_PRESETS,
@@ -17,6 +18,12 @@ from src.services.search_playground_service import (
     parse_custom_graph_or_default,
     run_dstar_replan_comparison,
     run_playground_search,
+)
+from src.ui import (
+    inject_luminous_theme,
+    render_algorithm_explanation,
+    render_aura_sidebar,
+    render_page_header,
 )
 from src.visualization.graph_view import build_graph_figure
 
@@ -49,6 +56,9 @@ def _render_graph_search_mode() -> None:
     with col_ctrl3:
         goal_node = st.selectbox("Goal Node", nodes, index=default_goal_idx)
 
+    # Dynamic Algorithm Explanation Panel (updates immediately on algorithm change)
+    render_algorithm_explanation(algorithm_label, badge_text="Graph Search")
+
     outcome = run_playground_search(active_graph, algorithm_label, start_node, goal_node)
     res = outcome["result"]
 
@@ -70,7 +80,7 @@ def _render_graph_search_mode() -> None:
         goal=goal_node,
         title=f"{algorithm_label}: {start_node} -> {goal_node}",
     )
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
 
     st.divider()
     st.subheader("Dynamic Edge Update: D* Lite Replan vs Fresh A*")
@@ -145,13 +155,37 @@ def _render_graph_search_mode() -> None:
             goal=goal_node,
             title=f"After Updating Edge {edge_u} -> {edge_v}",
         )
-        st.plotly_chart(replan_fig, use_container_width=True)
+        st.plotly_chart(replan_fig, width="stretch")
     else:
         st.info("Selected graph has no directed edges to update.")
 
 
+def _render_eight_puzzle_board(state: list[int]) -> None:
+    """Render a clean 3x3 Luminous tile board."""
+    cells = []
+    for val in state:
+        if val == 0:
+            cells.append(
+                '<div style="background:#07130F;border:1px dashed #244333;border-radius:10px;'
+                'height:56px;display:flex;align-items:center;justify-content:center;color:#9BAFA1;">·</div>'
+            )
+        else:
+            cells.append(
+                f'<div style="background:#143125;border:1px solid #65DDA0;border-radius:10px;'
+                f'height:56px;display:flex;align-items:center;justify-content:center;'
+                f'font-weight:700;font-size:1.15rem;color:#B6FF65;">{val}</div>'
+            )
+    st.markdown(
+        '<div style="display:grid;grid-template-columns:repeat(3,64px);gap:8px;margin:0.5rem 0 1rem 0;">'
+        + "".join(cells)
+        + "</div>",
+        unsafe_allow_html=True,
+    )
+
+
 def _render_eight_puzzle_mode() -> None:
-    st.subheader("8-Puzzle Solver (A* with Manhattan Distance)")
+    render_algorithm_explanation("8-Puzzle (A*)", badge_text="Heuristic Search")
+
     preset_label = st.selectbox("Board Preset", list(EIGHT_PUZZLE_PRESETS.keys()))
     raw_board = st.text_input(
         "Board (9 space-separated digits 0..8, where 0 is blank)",
@@ -171,6 +205,8 @@ def _render_eight_puzzle_mode() -> None:
     c3.metric("Expanded", str(res["expanded"]))
     c4.metric("Validation", "Passed" if outcome["validated"] else "Failed")
 
+    _render_eight_puzzle_board(res["initial"])
+
     if not res["solvable"]:
         st.warning(res["reason"])
     else:
@@ -184,7 +220,8 @@ def _render_eight_puzzle_mode() -> None:
 
 
 def _render_hanoi_mode() -> None:
-    st.subheader("Towers of Hanoi (Optimal Recursive Solver)")
+    render_algorithm_explanation("Towers of Hanoi", badge_text="Recursion")
+
     n_disks = st.slider("Number of Disks", min_value=1, max_value=10, value=3)
     outcome = run_hanoi(n_disks)
     res = outcome["result"]
@@ -195,17 +232,14 @@ def _render_hanoi_mode() -> None:
     c3.metric("Validation", "Passed" if outcome["validated"] else "Failed")
 
     st.info(f"Verified {res['move_count']} moves in {outcome['timing_ms']} ms.")
-    st.dataframe(res["moves"][:64], use_container_width=True)
+    st.dataframe(res["moves"][:64], width="stretch")
     if len(res["moves"]) > 64:
         st.caption(f"Showing first 64 of {len(res['moves'])} moves.")
 
 
 def _render_wumpus_mode() -> None:
-    st.subheader("Wumpus World (Percept-Only Knowledge-Based Agent)")
-    st.caption(
-        "The agent sees only local Breeze, Stench, and Glitter percepts at its current cell "
-        "and deduces safe moves without reading hidden pit or Wumpus coordinates."
-    )
+    render_algorithm_explanation("Wumpus World", badge_text="Knowledge Agent")
+
     preset_name = st.selectbox("World Layout", list(WUMPUS_PRESETS.keys()))
     cfg = WUMPUS_PRESETS[preset_name]
     outcome = run_wumpus(
@@ -223,20 +257,29 @@ def _render_wumpus_mode() -> None:
     c4.metric("Validation", "Passed" if outcome["validated"] else "Failed")
 
     st.write(f"**Safe cells deduced:** `{res['safe_discovered']}`")
-    st.dataframe(res["steps"], use_container_width=True)
+    st.dataframe(res["steps"], width="stretch")
 
 
 def main() -> None:
     """Render the AURA AI Playground."""
     st.set_page_config(page_title="AURA — AI Playground", page_icon="🕸️", layout="wide")
-    st.title("AI Playground")
-    st.caption(
-        "Interactive search algorithms and classical AI puzzles backed by independent validators."
-    )
+    inject_luminous_theme()
+    llm_status = GeminiClient().status()
+
+    render_aura_sidebar(active_page="pages/2_AI_Playground.py", llm_status=llm_status)
 
     mode = st.sidebar.radio(
         "Playground Mode",
         ["Graph Search", "8-Puzzle (A*)", "Towers of Hanoi", "Wumpus World"],
+    )
+
+    render_page_header(
+        kicker="Interactive AI Sandbox",
+        title="AI Playground",
+        subtitle=(
+            "Explore search algorithms and classical AI puzzles with dynamic step-by-step "
+            "explanations, Luminous graph views, and independent validation."
+        ),
     )
 
     if mode == "Graph Search":

@@ -1,4 +1,4 @@
-"""AURA Streamlit Chat UI (with Decision Trace and Schedule Fallback Form)."""
+"""AURA Streamlit Chat UI — Luminous Intelligence Theme."""
 
 from __future__ import annotations
 
@@ -22,16 +22,41 @@ from src.services.memory_service import (
     get_pending_memory,
 )
 from src.services.session_service import resolve_session_id
+from src.ui import (
+    inject_luminous_theme,
+    render_aura_sidebar,
+    render_chat_hero,
+    render_status_pill,
+)
+
+_QUICK_PROMPTS = [
+    (
+        "Schedule 24h Study",
+        "i have an exam tommorow for which i need 8hrs to prep also have to write 2 asignment each would require 2hrs plan next 24hrs for me with hours like at what time i should do what currently its 11am",
+    ),
+    ("Shortest Path (A*)", "Find shortest path from Library to Cafeteria"),
+    ("Fewest Hops (BFS)", "Use BFS to find path from Library to Cafeteria"),
+    ("Alarm Bayes Net", "Run Bayesian network Alarm inference"),
+]
 
 
 def _render_trace(trace: dict[str, Any] | None) -> None:
     """Display the assistant decision trace cleanly under a reply."""
     if not trace:
         return
-    badge = "Validated" if trace.get("validated") else "Not validated"
+    validated = bool(trace.get("validated"))
+    badge_txt = "Validated" if validated else "Not validated"
+    pill_variant = "lime" if validated else "warn"
+    st.markdown(
+        render_status_pill(badge_txt, pill_variant)
+        + f' <span style="color:#9BAFA1;font-size:0.78rem;margin-left:0.4rem;">'
+        f"intent: <code>{trace.get('intent')}</code> · tool: <code>{trace.get('tool')}</code> · "
+        f"{trace.get('timing_ms', 0)} ms</span>",
+        unsafe_allow_html=True,
+    )
     label = (
         f"Decision Trace | intent: `{trace.get('intent')}` | "
-        f"tool: `{trace.get('tool')}` | {badge} | {trace.get('timing_ms', 0)} ms"
+        f"tool: `{trace.get('tool')}` | {badge_txt} | {trace.get('timing_ms', 0)} ms"
     )
     with st.expander(label, expanded=False):
         st.json(trace)
@@ -47,7 +72,7 @@ def _render_memory_consent_prompt(
             f"**Memory Consent Required (not saved yet):** `{pending_memory['content']}`"
         )
         col_yes, col_no = st.columns(2)
-        if col_yes.button("Approve & Save", key="chat_approve_mem"):
+        if col_yes.button("Approve & Save", key="chat_approve_mem", type="primary", width="stretch"):
             saved = approve_pending_memory(session_id=session_id)
             if saved is not None:
                 save_message(
@@ -62,7 +87,7 @@ def _render_memory_consent_prompt(
                     session_id=session_id,
                 )
             st.rerun()
-        if col_no.button("Discard", key="chat_discard_mem"):
+        if col_no.button("Discard", key="chat_discard_mem", width="stretch"):
             discard_pending_memory(session_id=session_id)
             save_message(
                 "assistant",
@@ -84,9 +109,9 @@ def _render_schedule_fallback_form(
     session_id: str,
 ) -> None:
     """Render an editable fallback form when schedule inputs are incomplete."""
-    tasks_draft = pending_draft.get("tasks", [])
-    if not tasks_draft:
-        return
+    tasks_draft = pending_draft.get("tasks") or [
+        {"title": "Study Task 1", "duration_hours": 2.0, "priority": 4, "deadline_hour": None, "category": "study"}
+    ]
 
     with st.expander("Schedule Details Form (Fallback)", expanded=True):
         with st.form("schedule_fallback_form"):
@@ -152,7 +177,7 @@ def _render_schedule_fallback_form(
                     }
                 )
 
-            submitted = st.form_submit_button("Optimize Schedule")
+            submitted = st.form_submit_button("Optimize Schedule", type="primary")
             if submitted:
                 summary_msg = (
                     f"Submitted schedule form ({len(edited_tasks)} tasks, "
@@ -173,9 +198,39 @@ def _render_schedule_fallback_form(
                 st.rerun()
 
 
+def _submit_chat_turn(
+    assistant: Assistant,
+    prompt_text: str,
+    session_id: str,
+) -> None:
+    """Persist user turn, compute validated response, save trace, and rerun."""
+    save_message("user", prompt_text, session_id=session_id)
+    with st.chat_message("user"):
+        st.markdown(prompt_text)
+
+    with st.chat_message("assistant"):
+        with st.spinner("AURA is routing, computing & validating..."):
+            response = assistant.respond(prompt_text)
+        st.markdown(response["reply"])
+        _render_trace(response["trace"])
+
+    save_message(
+        "assistant",
+        response["reply"],
+        trace=response["trace"],
+        session_id=session_id,
+    )
+    st.rerun()
+
+
 def main() -> None:
-    """Render the AURA Streamlit chat interface."""
-    st.set_page_config(page_title="AURA — AI Reasoning Assistant", page_icon="🧭", layout="wide")
+    """Render the AURA Luminous Intelligence chat interface."""
+    st.set_page_config(
+        page_title="AURA — Luminous Reasoning Assistant",
+        page_icon="✨",
+        layout="wide",
+    )
+    inject_luminous_theme()
     init_db()
     session_id = resolve_session_id(st.session_state)
 
@@ -183,44 +238,41 @@ def main() -> None:
     assistant = Assistant(gemini_client=gemini_client, session_id=session_id)
     llm_status = gemini_client.status()
 
+    render_aura_sidebar(active_page="app.py", llm_status=llm_status)
     with st.sidebar:
-        st.title("AURA")
-        st.caption("Autonomous Understanding & Reasoning Assistant")
-        st.divider()
-
-        st.subheader("Runtime Status")
-        if llm_status["available"]:
-            st.success(f"Gemini enabled ({llm_status['model']})")
-        else:
-            st.info("Offline mode (no API key required for algorithms)")
-
-        st.subheader("Try These Examples")
-        st.code(
-            "I have 4 assignments, 2 exams and 5 hours tomorrow. Make a schedule.",
-            language=None,
+        st.markdown(
+            '<div style="font-size:0.75rem;color:#9BAFA1;margin-bottom:0.45rem;">Quick Prompts</div>',
+            unsafe_allow_html=True,
         )
         st.code("Find shortest path from Library to Cafeteria", language=None)
         st.code("Use BFS to find path from Library to Cafeteria", language=None)
-
+        st.code("Run Wumpus World simulation", language=None)
         st.divider()
-        if st.button("Clear chat history", use_container_width=True):
+        if st.button("Clear chat history", width="stretch"):
             clear_messages(session_id=session_id)
             clear_session_state("pending_schedule", session_id=session_id)
             discard_pending_memory(session_id=session_id)
             st.rerun()
 
-    st.header("AURA Chat")
-    st.caption(
-        "Requests are routed to deterministic Python AI algorithms, checked by an "
-        "independent validator, and saved in SQLite."
-    )
+    render_chat_hero(llm_available=bool(llm_status.get("available")))
 
     history = load_messages(session_id=session_id)
-    for msg in history:
-        with st.chat_message(msg["role"]):
-            st.markdown(msg["content"])
-            if msg["role"] == "assistant":
-                _render_trace(msg.get("trace"))
+    if not history:
+        st.markdown(
+            '<div style="font-size:0.82rem;color:#9BAFA1;margin-bottom:0.5rem;">Try a starter prompt:</div>',
+            unsafe_allow_html=True,
+        )
+        qcols = st.columns(len(_QUICK_PROMPTS))
+        for col, (btn_label, starter_text) in zip(qcols, _QUICK_PROMPTS):
+            if col.button(btn_label, key=f"starter_{btn_label}", width="stretch"):
+                _submit_chat_turn(assistant, starter_text, session_id)
+    else:
+        for msg in history:
+            avatar = "✨" if msg["role"] == "assistant" else "🧑‍💻"
+            with st.chat_message(msg["role"], avatar=avatar):
+                st.markdown(msg["content"])
+                if msg["role"] == "assistant":
+                    _render_trace(msg.get("trace"))
 
     pending_memory = get_pending_memory(session_id=session_id)
     if pending_memory is not None:
@@ -231,24 +283,10 @@ def main() -> None:
         _render_schedule_fallback_form(assistant, pending_draft, session_id)
 
     prompt = st.chat_input(
-        "Ask AURA to plan your schedule or find a shortest path..."
+        "Ask AURA to plan your schedule, solve a puzzle, or find a shortest path..."
     )
     if prompt:
-        save_message("user", prompt, session_id=session_id)
-        with st.chat_message("user"):
-            st.markdown(prompt)
-
-        response = assistant.respond(prompt)
-        save_message(
-            "assistant",
-            response["reply"],
-            trace=response["trace"],
-            session_id=session_id,
-        )
-        with st.chat_message("assistant"):
-            st.markdown(response["reply"])
-            _render_trace(response["trace"])
-        st.rerun()
+        _submit_chat_turn(assistant, prompt, session_id)
 
 
 if __name__ == "__main__":

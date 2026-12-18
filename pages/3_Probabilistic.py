@@ -1,14 +1,21 @@
-"""Probabilistic Reasoning page: Bayesian Network, GMM EM, and HMM Forward/Viterbi."""
+"""Probabilistic Reasoning page — Luminous Intelligence Theme with Model Explanation Panel."""
 
 from __future__ import annotations
 
 import streamlit as st
 
+from src.llm.gemini_client import GeminiClient
 from src.services.probability_service import (
     GMM_PRESET_DATASETS,
     run_alarm_bn_inference,
     run_gmm_em,
     run_umbrella_hmm,
+)
+from src.ui import (
+    inject_luminous_theme,
+    render_algorithm_explanation,
+    render_aura_sidebar,
+    render_page_header,
 )
 from src.visualization.probability_view import (
     build_bn_posterior_figure,
@@ -19,12 +26,14 @@ from src.visualization.probability_view import (
 
 
 def _render_bn_mode() -> None:
-    st.subheader("Bayesian Network (Russell & Norvig Alarm Model)")
+    render_algorithm_explanation("Bayesian Network", badge_text="Exact Inference")
+
+    st.subheader("Alarm Network Controls")
     all_vars = ["Burglary", "Earthquake", "Alarm", "JohnCalls", "MaryCalls"]
     query_var = st.selectbox("Query Variable", all_vars, index=0)
 
     evidence: dict[str, bool] = {}
-    st.markdown("**Evidence (optional):**")
+    st.markdown("**Observed Evidence (optional):**")
     cols = st.columns(4)
     ev_vars = [v for v in all_vars if v != query_var]
     for col, var in zip(cols, ev_vars):
@@ -42,11 +51,13 @@ def _render_bn_mode() -> None:
     c2.metric(f"P({query_var}=False | E)", f"{dist[False]:.4f}")
     c3.metric("Validation", "Passed" if outcome["validated"] else "Failed")
 
-    st.plotly_chart(build_bn_posterior_figure(dist, query_var), use_container_width=True)
+    st.plotly_chart(build_bn_posterior_figure(dist, query_var), width="stretch")
 
 
 def _render_gmm_mode() -> None:
-    st.subheader("Gaussian Mixture Model via Expectation-Maximization (EM)")
+    render_algorithm_explanation("Gaussian Mixture (EM)", badge_text="Unsupervised EM")
+
+    st.subheader("Mixture Model Controls")
     preset_name = st.selectbox("Dataset", list(GMM_PRESET_DATASETS.keys()) + ["Custom"])
     if preset_name == "Custom":
         raw = st.text_input(
@@ -78,15 +89,17 @@ def _render_gmm_mode() -> None:
     c3.metric("Final Log-Likelihood", f"{res['final_log_likelihood']:.3f}")
     c4.metric("Validation", "Passed" if outcome["validated"] else "Failed")
 
-    st.plotly_chart(build_gmm_density_figure(data, res), use_container_width=True)
+    st.plotly_chart(build_gmm_density_figure(data, res), width="stretch")
     st.plotly_chart(
         build_em_log_likelihood_figure(res["log_likelihoods"]),
-        use_container_width=True,
+        width="stretch",
     )
 
 
 def _render_hmm_mode() -> None:
-    st.subheader("Hidden Markov Model: Forward & Viterbi (Umbrella World)")
+    render_algorithm_explanation("HMM (Forward & Viterbi)", badge_text="Sequential Model")
+
+    st.subheader("Umbrella World Controls")
     raw_obs = st.text_input(
         "Observation Sequence (Umbrella / NoUmbrella)",
         value="Umbrella, Umbrella, NoUmbrella, Umbrella",
@@ -110,22 +123,30 @@ def _render_hmm_mode() -> None:
     st.info(f"**Most likely hidden state sequence (Viterbi):** `{' -> '.join(vit['best_path'])}`")
     st.plotly_chart(
         build_hmm_posteriors_figure(fwd["posteriors"], obs_seq),
-        use_container_width=True,
+        width="stretch",
     )
 
 
 def main() -> None:
     """Render the AURA Probabilistic Reasoning page."""
     st.set_page_config(page_title="AURA — Probabilistic AI", page_icon="🎲", layout="wide")
-    st.title("Probabilistic Reasoning")
-    st.caption(
-        "Exact Bayesian network inference, 1D Gaussian Mixture EM, and HMM Forward/Viterbi "
-        "with sum-to-1 and monotonicity validation."
-    )
+    inject_luminous_theme()
+    llm_status = GeminiClient().status()
+
+    render_aura_sidebar(active_page="pages/3_Probabilistic.py", llm_status=llm_status)
 
     mode = st.sidebar.radio(
         "Probabilistic Model",
         ["Bayesian Network", "Gaussian Mixture (EM)", "HMM (Forward & Viterbi)"],
+    )
+
+    render_page_header(
+        kicker="Uncertainty & Inference",
+        title="Probabilistic Reasoning",
+        subtitle=(
+            "Exact Bayesian network enumeration, 1D Gaussian Mixture EM, and HMM Forward/Viterbi "
+            "with live model explanations and sum-to-1 validation."
+        ),
     )
 
     if mode == "Bayesian Network":

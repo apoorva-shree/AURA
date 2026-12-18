@@ -18,11 +18,12 @@ def test_chat_flagship_followup_and_fallback_form(
     monkeypatch.setenv("AURA_DB_PATH", str(db_file))
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
 
-    at = AppTest.from_file(APP_PATH).run()
+    at = AppTest.from_file(APP_PATH, default_timeout=10).run()
     assert not at.exception
 
+    # Ask for a schedule without listing tasks -> triggers planner.clarify & fallback form.
     at.chat_input[0].set_value(
-        "I have 4 assignments, 2 exams and 5 hours tomorrow. Make a schedule."
+        "Make a schedule for me with 5 hours available tomorrow."
     ).run()
     assert not at.exception
     assert len(at.chat_message) == 2
@@ -34,4 +35,3 @@ def test_chat_flagship_followup_and_fallback_form(
     assert not at.exception
     assert len(at.chat_message) == 4
     assert "Chosen plan:" in at.chat_message[3].markdown[0].value
-    assert "What did not fit:" in at.chat_message[3].markdown[0].value

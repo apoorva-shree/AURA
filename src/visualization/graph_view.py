@@ -1,4 +1,4 @@
-"""Interactive Plotly network graph view for search algorithms."""
+"""Interactive Plotly network graph view styled for AURA Luminous Intelligence."""
 
 from __future__ import annotations
 
@@ -36,7 +36,6 @@ def build_graph_figure(
         for dst in neighbours:
             if dst not in graph:
                 nodes.append(dst)
-    # Preserve insertion order while deduplicating.
     ordered_nodes = list(dict.fromkeys(nodes))
     pos = _compute_node_positions(ordered_nodes)
 
@@ -68,12 +67,11 @@ def build_graph_figure(
                 base_x.extend([x0, x1, None])
                 base_y.extend([y0, y1, None])
 
-            # Offset bidirectional edge labels slightly so both remain readable.
             reverse_exists = u in graph.get(v, {})
             if reverse_exists and (v, u) in seen_label_pairs:
-                offset = 0.06
+                offset = 0.065
             elif reverse_exists:
-                offset = -0.06
+                offset = -0.065
             else:
                 offset = 0.0
             seen_label_pairs.add((u, v))
@@ -93,19 +91,30 @@ def build_graph_figure(
             x=base_x,
             y=base_y,
             mode="lines",
-            line={"width": 1.6, "color": "#94a3b8"},
+            line={"width": 1.7, "color": "#2A503C"},
             hoverinfo="none",
             name="Edges",
         )
     )
 
     if hl_x:
+        # Soft outer glow under the active path
         fig.add_trace(
             go.Scatter(
                 x=hl_x,
                 y=hl_y,
                 mode="lines",
-                line={"width": 4.2, "color": "#2563eb"},
+                line={"width": 10.0, "color": "rgba(182, 255, 101, 0.20)"},
+                hoverinfo="none",
+                showlegend=False,
+            )
+        )
+        fig.add_trace(
+            go.Scatter(
+                x=hl_x,
+                y=hl_y,
+                mode="lines",
+                line={"width": 4.2, "color": "#B6FF65"},
                 hoverinfo="none",
                 name="Selected Path",
             )
@@ -118,7 +127,7 @@ def build_graph_figure(
                 y=label_y,
                 mode="text",
                 text=label_text,
-                textfont={"size": 11, "color": "#334155"},
+                textfont={"size": 11, "color": "#9BAFA1"},
                 hoverinfo="none",
                 showlegend=False,
             )
@@ -127,21 +136,26 @@ def build_graph_figure(
     node_x = [pos[n][0] for n in ordered_nodes]
     node_y = [pos[n][1] for n in ordered_nodes]
     node_colors = []
+    node_border_colors = []
     hover_texts = []
     for node in ordered_nodes:
         if node == start:
-            node_colors.append("#16a34a")
+            node_colors.append("#65DDA0")
+            node_border_colors.append("#F2F7F0")
         elif node == goal:
-            node_colors.append("#dc2626")
+            node_colors.append("#FB7185")
+            node_border_colors.append("#F2F7F0")
         elif node in path_nodes:
-            node_colors.append("#2563eb")
+            node_colors.append("#B6FF65")
+            node_border_colors.append("#07130F")
         else:
-            node_colors.append("#475569")
+            node_colors.append("#143125")
+            node_border_colors.append("#65DDA0")
 
         outgoing = ", ".join(
             f"{dst}:{float(w):g}" for dst, w in graph.get(node, {}).items()
         )
-        hover_texts.append(f"{node}<br>Edges: {outgoing or 'none'}")
+        hover_texts.append(f"<b>{node}</b><br>Edges: {outgoing or 'none'}")
 
     fig.add_trace(
         go.Scatter(
@@ -150,22 +164,27 @@ def build_graph_figure(
             mode="markers+text",
             text=ordered_nodes,
             textposition="top center",
+            textfont={"size": 12, "color": "#F2F7F0"},
             hovertext=hover_texts,
             hoverinfo="text",
             marker={
-                "size": 24,
+                "size": 25,
                 "color": node_colors,
-                "line": {"width": 2, "color": "#ffffff"},
+                "line": {"width": 2.2, "color": node_border_colors},
             },
             name="Nodes",
         )
     )
 
     fig.update_layout(
-        title=title,
+        title={"text": title, "font": {"color": "#F2F7F0", "size": 15}},
+        paper_bgcolor="#0C1E17",
+        plot_bgcolor="#07130F",
+        font={"color": "#9BAFA1"},
+        legend={"bgcolor": "rgba(16, 39, 29, 0.75)", "bordercolor": "#244333", "borderwidth": 1},
         showlegend=True,
         hovermode="closest",
-        margin={"l": 20, "r": 20, "t": 50, "b": 20},
+        margin={"l": 20, "r": 20, "t": 52, "b": 20},
         xaxis={"showgrid": False, "zeroline": False, "showticklabels": False, "range": [-1.35, 1.35]},
         yaxis={"showgrid": False, "zeroline": False, "showticklabels": False, "range": [-1.35, 1.35]},
         height=460,

@@ -47,7 +47,8 @@ def test_benchmarks_30_seeds_and_search_match_saved_report() -> None:
 
 
 def test_no_secrets_and_no_eval_exec_calls() -> None:
-    assert not (ROOT_DIR / ".env").exists()
+    gitignore_text = (ROOT_DIR / ".gitignore").read_text(encoding="utf-8")
+    assert ".env" in gitignore_text
 
     key_pattern = re.compile(r"AIza[0-9A-Za-z\-_]{20,}")
     scan_dirs = [

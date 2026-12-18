@@ -1,9 +1,12 @@
-"""Memory & Preferences page with explicit consent gating, view, and delete controls."""
+"""Memory & Preferences page — Luminous Intelligence Settings Dashboard."""
 
 from __future__ import annotations
 
+import html
+
 import streamlit as st
 
+from src.llm.gemini_client import GeminiClient
 from src.services.memory_service import (
     approve_pending_memory,
     clear_memories,
@@ -17,18 +20,32 @@ from src.services.memory_service import (
     set_preference,
 )
 from src.services.session_service import is_session_isolation_enabled, resolve_session_id
+from src.ui import (
+    inject_luminous_theme,
+    render_aura_sidebar,
+    render_page_header,
+    render_status_pill,
+)
 
 
 def main() -> None:
-    """Render the AURA Memory & Preferences manager."""
+    """Render the AURA Memory & Preferences dashboard."""
     st.set_page_config(page_title="AURA — Memory & Preferences", page_icon="🧠", layout="wide")
+    inject_luminous_theme()
     session_id = resolve_session_id(st.session_state)
+    llm_status = GeminiClient().status()
 
-    st.title("Memory & Preferences")
-    st.caption(
-        "Nothing personal is saved automatically. Memories require explicit approval "
-        "and can be viewed or deleted anytime."
+    render_aura_sidebar(active_page="pages/4_Memory.py", llm_status=llm_status)
+
+    render_page_header(
+        kicker="Privacy-First Personalization",
+        title="Memory & Preferences",
+        subtitle=(
+            "Explicit optimizer defaults live separately from personal memories. "
+            "Nothing personal is ever saved without your explicit consent."
+        ),
     )
+
     if is_session_isolation_enabled():
         st.info(f"Public demo session isolation active (`{session_id[:16]}...`).")
 
@@ -36,17 +53,23 @@ def main() -> None:
     if pending is not None:
         st.warning(f"**Pending Memory Proposal (not saved yet):** {pending['content']}")
         pcol1, pcol2 = st.columns(2)
-        if pcol1.button("Approve & Save Memory", type="primary"):
+        if pcol1.button("Approve & Save Memory", type="primary", width="stretch"):
             approve_pending_memory(session_id=session_id)
             st.rerun()
-        if pcol2.button("Discard Proposal"):
+        if pcol2.button("Discard Proposal", width="stretch"):
             discard_pending_memory(session_id=session_id)
             st.rerun()
 
     left, right = st.columns(2)
 
     with left:
-        st.subheader("Application Preferences")
+        st.markdown(
+            '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.4rem;">'
+            '<h3 style="margin:0;">Application Preferences</h3>'
+            + render_status_pill("Non-Personal Config", "emerald")
+            + "</div>",
+            unsafe_allow_html=True,
+        )
         prefs = get_preferences(session_id=session_id)
         with st.form("preferences_form"):
             current_opt = prefs.get("default_optimizer", "simulated_annealing")
@@ -69,7 +92,7 @@ def main() -> None:
                 value=int(prefs.get("default_seed", 42)),
                 step=1,
             )
-            if st.form_submit_button("Save Preferences"):
+            if st.form_submit_button("Save Preferences", type="primary"):
                 set_preference("default_optimizer", default_opt, session_id=session_id)
                 set_preference(
                     "default_available_hours", f"{default_hours:g}", session_id=session_id
@@ -80,14 +103,20 @@ def main() -> None:
 
         if prefs:
             st.json(prefs)
-            if st.button("Reset Preferences"):
+            if st.button("Reset Preferences", width="stretch"):
                 clear_preferences(session_id=session_id)
                 st.rerun()
         else:
             st.info("No custom preferences saved.")
 
     with right:
-        st.subheader("Add Consented Memory")
+        st.markdown(
+            '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.4rem;">'
+            '<h3 style="margin:0;">Add Consented Memory</h3>'
+            + render_status_pill("Consent Required", "lime")
+            + "</div>",
+            unsafe_allow_html=True,
+        )
         with st.form("add_memory_form", clear_on_submit=True):
             mem_text = st.text_area(
                 "Memory Note",
@@ -98,7 +127,7 @@ def main() -> None:
                 "I explicitly consent to saving this memory in SQLite",
                 value=False,
             )
-            if st.form_submit_button("Save Memory"):
+            if st.form_submit_button("Save Memory", type="primary"):
                 if not mem_text.strip():
                     st.error("Please enter a memory note.")
                 elif not consent:
@@ -116,18 +145,32 @@ def main() -> None:
 
     st.divider()
     memories = list_memories(session_id=session_id)
-    st.subheader(f"Approved Memories ({len(memories)})")
+    st.subheader(f"Approved Memories Vault ({len(memories)})")
     if not memories:
         st.info("No approved memories stored yet.")
         return
 
     for mem in memories:
-        mcol1, mcol2, mcol3 = st.columns([4, 1.5, 1])
-        mcol1.markdown(f"**[#{mem['id']}]** ({mem['category']}) — {mem['content']}")
-        mcol2.caption(f"source: `{mem['source']}`")
-        if mcol3.button("Delete", key=f"del_mem_{mem['id']}"):
-            delete_memory(mem["id"], session_id=session_id)
-            st.rerun()
+        cat_pill = render_status_pill(mem["category"], "emerald")
+        consent_pill = render_status_pill("Consent Verified", "lime")
+        with st.container(border=True):
+            mcol1, mcol2 = st.columns([4.5, 1])
+            mcol1.markdown(
+                f"""
+                <div style="font-weight:500;color:#F2F7F0;margin-bottom:0.35rem;">
+                    #{mem['id']} — {html.escape(mem['content'])}
+                </div>
+                <div style="display:flex;gap:0.45rem;flex-wrap:wrap;align-items:center;">
+                    {consent_pill}
+                    {cat_pill}
+                    <span class="aura-pill">source: {html.escape(mem['source'])}</span>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+            if mcol2.button("Delete", key=f"del_mem_{mem['id']}", width="stretch"):
+                delete_memory(mem["id"], session_id=session_id)
+                st.rerun()
 
     if st.button("Clear All Approved Memories"):
         clear_memories(session_id=session_id)
