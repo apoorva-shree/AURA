@@ -210,7 +210,7 @@ def render_algorithm_explanation(
     key: str,
     badge_text: str | None = None,
 ) -> None:
-    """Render the Luminous Intelligence Algorithm Explanation Panel for the active choice."""
+    """Render the Algorithm Explanation Panel for the active selection."""
     info = get_algorithm_explanation(key)
     if info is None:
         return

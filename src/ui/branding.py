@@ -1,4 +1,4 @@
-"""AURA brand identity, squircle logo, top navigation bar, page headers, and footer."""
+"""AURA brand identity, orb logo, top navigation bar, page headers, and footer."""
 
 from __future__ import annotations
 
@@ -8,32 +8,38 @@ from typing import Any
 
 import streamlit as st
 
+from src.llm.gemini_client import GeminiClient
+
 
 def _flatten_html(raw: str) -> str:
     """Strip indentation/newlines so Streamlit Markdown never renders HTML as a code block."""
     return re.sub(r">\s+<", "><", " ".join(line.strip() for line in raw.splitlines())).strip()
 
 
-# Minimalist purple glass squircle emblem (matches Home hero mascot)
-AURA_SQUIRCLE_SVG = _flatten_html(
-    """
-    <svg width="26" height="22" viewBox="0 0 36 30" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="AURA Emblem">
-      <rect x="2" y="2" width="32" height="26" rx="10" fill="url(#auraSqGrad)" stroke="rgba(205,180,255,0.85)" stroke-width="1.5"/>
-      <ellipse cx="13" cy="13" rx="2.6" ry="4" fill="#09041c"/>
-      <ellipse cx="23" cy="13" rx="2.6" ry="4" fill="#09041c"/>
-      <circle cx="12.3" cy="11.5" r="0.9" fill="#FFFFFF"/>
-      <circle cx="22.3" cy="11.5" r="0.9" fill="#FFFFFF"/>
-      <path d="M14.5 19.5C16.2 21.3 19.8 21.3 21.5 19.5" stroke="#E3D4FF" stroke-width="1.6" stroke-linecap="round"/>
-      <defs>
-        <radialGradient id="auraSqGrad" cx="0.32" cy="0.22" r="0.9">
-          <stop offset="0%" stop-color="#c3a2ff"/>
-          <stop offset="45%" stop-color="#6f3cf5"/>
-          <stop offset="100%" stop-color="#1a0a60"/>
-        </radialGradient>
-      </defs>
-    </svg>
-    """
-)
+@st.cache_resource(show_spinner=False)
+def _get_cached_llm_status() -> dict[str, Any]:
+    """Cache Gemini availability metadata across Streamlit reruns."""
+    return GeminiClient().status()
+
+
+def render_aura_logo(size: int = 46) -> str:
+    """Return pure-CSS + inline SVG animated orb logo markup of size L x L."""
+    return _flatten_html(
+        f"""
+        <div class="aura-orb-logo" style="width:{size}px;height:{size}px;">
+          <div class="aura-orb-glow"></div>
+          <div class="aura-orb-rim"></div>
+          <div class="aura-orb-face">
+            <div class="aura-orb-eye aura-orb-eye-l"></div>
+            <div class="aura-orb-eye aura-orb-eye-r"></div>
+            <svg viewBox="0 0 28 14" fill="none" style="position:absolute;left:37%;top:62%;width:26%;height:13%">
+              <path d="M3 3 Q14 13 25 3" stroke="#E3D4FF" stroke-width="3.5" stroke-linecap="round"/>
+            </svg>
+          </div>
+        </div>
+        """
+    )
+
 
 _NAV_ITEMS = (
     ("app.py", "Home"),
@@ -51,7 +57,7 @@ def render_status_pill(label: str, variant: str = "violet") -> str:
         "violet": "aura-pill aura-pill-violet",
         "orchid": "aura-pill aura-pill-orchid",
         "success": "aura-pill aura-pill-success",
-        "lime": "aura-pill aura-pill-success",  # green strictly for genuine validated/success badges
+        "lime": "aura-pill aura-pill-success",
         "emerald": "aura-pill aura-pill-violet",
         "warn": "aura-pill aura-pill-warn",
         "danger": "aura-pill aura-pill-danger",
@@ -60,110 +66,130 @@ def render_status_pill(label: str, variant: str = "violet") -> str:
 
 
 def render_nav(active: str, llm_status: dict[str, Any] | None = None) -> None:
-    """Render the sticky full-width dark-glass top navigation bar."""
-    with st.container(key="aura_topnav"):
-        left_col, center_col, right_col = st.columns([1.45, 4.2, 1.55], vertical_alignment="center")
+    """Render the sticky full-width top navigation bar."""
+    status_info = llm_status if llm_status is not None else _get_cached_llm_status()
+    with st.container(key="topnav"):
+        left_col, center_col, right_col = st.columns([2.4, 6.2, 2.0], vertical_alignment="center")
 
         with left_col:
+            left_html = _flatten_html(
+                f"""
+                <div style="display:flex;align-items:center;gap:12px;">
+                  {render_aura_logo(46)}
+                  <div>
+                    <div class="aura-display-font" style="font-size:16px;font-weight:600;letter-spacing:2px;color:#F5F0FF;line-height:1.15;">AURA</div>
+                    <div style="font-size:11px;line-height:1.25;color:#B7A8E6;white-space:nowrap;">
+                      Autonomous Understanding<br>and<br>Reasoning Assistant
+                    </div>
+                  </div>
+                </div>
+                """
+            )
+            st.markdown(left_html, unsafe_allow_html=True)
+
+        with center_col:
+            with st.container(key="topnav_pills"):
+                nav_cols = st.columns([1.0, 1.3, 1.5, 1.7, 1.6, 1.2])
+                for col, (target, label) in zip(nav_cols, _NAV_ITEMS):
+                    with col:
+                        try:
+                            st.page_link(target, label=label, use_container_width=True)
+                        except Exception:
+                            is_active = active in (target, label)
+                            bg = "linear-gradient(135deg,#7C4DFF,#5B2FD6)" if is_active else "transparent"
+                            fg = "#ffffff" if is_active else "#B7A8E6"
+                            st.markdown(
+                                f'<span style="display:inline-block;padding:7px 14px;border-radius:999px;background:{bg};color:{fg};font-size:13px;white-space:nowrap;">{html.escape(label)}</span>',
+                                unsafe_allow_html=True,
+                            )
+
+        with right_col:
+            is_active = bool(status_info.get("available"))
+            dot_color = "#34D399" if is_active else "#F26A1B"
+            label_txt = "Gemini active" if is_active else "Offline mode"
+            tooltip = html.escape(
+                f"Model: {status_info.get('model', 'gemini')} — {status_info.get('reason', '')}"
+            )
+            pill_html = _flatten_html(
+                f"""
+                <div style="display:flex;justify-content:flex-end;">
+                  <span class="aura-nav-status" title="{tooltip}">
+                    <span class="aura-nav-dot" style="background:{dot_color};box-shadow:0 0 8px {dot_color};"></span>
+                    <span>{label_txt}</span>
+                  </span>
+                </div>
+                """
+            )
+            st.markdown(pill_html, unsafe_allow_html=True)
+
+
+def render_footer() -> None:
+    """Render the full-width 4-column AURA footer flush to the bottom of every page."""
+    with st.container(key="aura_footer"):
+        c1, c2, c3, c4 = st.columns([1.8, 1.0, 1.0, 1.0], vertical_alignment="top")
+
+        with c1:
             brand_html = _flatten_html(
                 f"""
-                <div style="display:flex;align-items:center;gap:0.55rem;">
-                  <div class="aura-mascot-wrap" style="width:36px;height:32px;border-radius:11px;">
-                    {AURA_SQUIRCLE_SVG}
-                  </div>
-                  <div>
-                    <div class="aura-display-font" style="font-size:1.05rem;font-weight:700;line-height:1.05;color:#F5F0FF;letter-spacing:1.2px;">AURA</div>
-                    <div style="font-size:0.68rem;color:#B7A8E6;line-height:1.1;">Luminous Intelligence</div>
-                  </div>
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+                  {render_aura_logo(30)}
+                  <div class="aura-display-font" style="font-size:15px;font-weight:600;letter-spacing:2px;color:#F5F0FF;">AURA</div>
+                </div>
+                <div style="font-size:13px;color:#B7A8E6;line-height:1.45;margin-bottom:12px;">
+                  Autonomous Understanding and Reasoning Assistant
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                  <span class="aura-footer-chip">Deterministic</span>
+                  <span class="aura-footer-chip">Validated</span>
+                  <span class="aura-footer-chip">Explainable</span>
                 </div>
                 """
             )
             st.markdown(brand_html, unsafe_allow_html=True)
 
-        with center_col:
-            nav_cols = st.columns(len(_NAV_ITEMS))
-            for col, (target, label) in zip(nav_cols, _NAV_ITEMS):
-                with col:
-                    try:
-                        st.page_link(target, label=label, use_container_width=True)
-                    except Exception:
-                        marker = "● " if target == active else ""
-                        st.markdown(f"{marker}{label}")
-
-        with right_col:
-            if llm_status and llm_status.get("available"):
-                pill = render_status_pill(
-                    f"Gemini active ({llm_status.get('model', 'gemini')})", "success"
-                )
-            else:
-                pill = render_status_pill("Offline mode", "violet")
-            st.markdown(
-                f'<div style="display:flex;justify-content:flex-end;">{pill}</div>',
-                unsafe_allow_html=True,
-            )
-
-
-def render_footer() -> None:
-    """Render the consistent 3-column AURA footer at the bottom of every page."""
-    with st.container(key="aura_footer"):
-        c1, c2, c3 = st.columns([1.6, 1.5, 1.5])
-        with c1:
-            col1_html = _flatten_html(
-                f"""
-                <div style="display:flex;align-items:center;gap:0.6rem;margin-bottom:0.4rem;">
-                  <div class="aura-mascot-wrap" style="width:34px;height:30px;border-radius:10px;">
-                    {AURA_SQUIRCLE_SVG}
-                  </div>
-                  <div class="aura-display-font" style="font-size:1rem;font-weight:700;color:#F5F0FF;letter-spacing:1px;">AURA</div>
-                </div>
-                <div style="font-size:0.84rem;color:#B7A8E6;line-height:1.45;">
-                  Autonomous Understanding and Reasoning Assistant
-                </div>
-                """
-            )
-            st.markdown(col1_html, unsafe_allow_html=True)
-
         with c2:
-            st.markdown(
-                '<div style="font-size:0.75rem;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;color:#C084FC;margin-bottom:0.35rem;">Pages</div>',
-                unsafe_allow_html=True,
-            )
-            f_left, f_right = st.columns(2)
-            footer_links = (
-                ("app.py", "Home"),
-                ("pages/0_AURA_Chat.py", "Chat"),
-                ("pages/1_Task_Planner.py", "Planner"),
-                ("pages/2_AI_Playground.py", "Playground"),
-                ("pages/3_Probabilistic.py", "Probabilistic"),
-                ("pages/4_Memory.py", "Memory"),
-            )
-            for idx, (target, label) in enumerate(footer_links):
-                target_col = f_left if idx < 3 else f_right
-                with target_col:
-                    try:
-                        st.page_link(target, label=label)
-                    except Exception:
-                        st.markdown(label)
+            st.markdown('<div class="aura-footer-heading">EXPLORE</div>', unsafe_allow_html=True)
+            for target, label in _NAV_ITEMS:
+                try:
+                    st.page_link(target, label=label)
+                except Exception:
+                    st.markdown(f'<span class="aura-footer-link">{html.escape(label)}</span>', unsafe_allow_html=True)
 
         with c3:
-            col3_html = _flatten_html(
+            cap_html = _flatten_html(
                 """
-                <div style="font-size:0.75rem;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;color:#C084FC;margin-bottom:0.35rem;">Architecture</div>
-                <div style="font-size:0.84rem;color:#B7A8E6;line-height:1.45;margin-bottom:0.45rem;">
-                  Deterministic algorithms, validated results, optional Gemini
+                <div class="aura-footer-heading">CAPABILITIES</div>
+                <div style="font-size:13px;color:#B7A8E6;line-height:1.9;">
+                  Graph search<br>
+                  Task scheduling<br>
+                  Puzzle solving<br>
+                  Bayesian inference<br>
+                  Consent-gated memory
                 </div>
-                <a href="https://github.com/apoorva-shree/AURA" target="_blank" rel="noopener noreferrer"
-                   style="font-size:0.84rem;color:#DDD6FE;text-decoration:none;border-bottom:1px solid rgba(192,132,252,0.45);">
-                   GitHub Repository ↗
-                </a>
                 """
             )
-            st.markdown(col3_html, unsafe_allow_html=True)
+            st.markdown(cap_html, unsafe_allow_html=True)
 
-        st.markdown(
-            '<div style="text-align:center;color:#B7A8E6;font-size:0.78rem;margin-top:1rem;padding-top:0.7rem;border-top:1px solid rgba(139,92,246,0.2);">Built with Python and Streamlit. 2026</div>',
-            unsafe_allow_html=True,
+        with c4:
+            proj_html = _flatten_html(
+                """
+                <div class="aura-footer-heading">PROJECT</div>
+                <a class="aura-footer-link" href="https://github.com/apoorva-shree/AURA" target="_blank" rel="noopener noreferrer">GitHub repository</a>
+                <a class="aura-footer-link" href="https://github.com/apoorva-shree/AURA#readme" target="_blank" rel="noopener noreferrer">Documentation</a>
+                <a class="aura-footer-link" href="https://github.com/apoorva-shree/AURA/blob/main/docs/BENCHMARKS.md" target="_blank" rel="noopener noreferrer">Benchmarks</a>
+                """
+            )
+            st.markdown(proj_html, unsafe_allow_html=True)
+
+        bottom_html = _flatten_html(
+            """
+            <div class="aura-footer-bottom">
+              <span>2026 AURA. Built with Python and Streamlit.</span>
+              <span>Deterministic. Validated. Explainable.</span>
+            </div>
+            """
         )
+        st.markdown(bottom_html, unsafe_allow_html=True)
 
 
 def render_chat_hero(llm_available: bool) -> None:
@@ -177,7 +203,7 @@ def render_chat_hero(llm_available: bool) -> None:
         f"""
         <div class="aura-hero">
           <div class="aura-hero-row">
-            <div class="aura-mascot-wrap">{AURA_SQUIRCLE_SVG}</div>
+            <div class="aura-mascot-wrap">{render_aura_logo(38)}</div>
             <div style="flex:1;min-width:220px;">
               <div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;margin-bottom:0.35rem;">
                 <span class="aura-kicker" style="margin-bottom:0;">AURA Assistant</span>

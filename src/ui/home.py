@@ -100,9 +100,6 @@ def _build_home_css() -> str:
     return (
         "<style>"
         "html,body,[data-testid='stAppViewContainer']{background-color:#02010a !important;}"
-        "[data-testid='stAppViewContainer']::before{display:none !important;}"
-        "[data-testid='stHeader']{background:transparent !important;border-bottom:none !important;height:0.5rem !important;}"
-        ".main .block-container{padding-top:0.5rem !important;padding-bottom:2rem !important;max-width:1080px !important;}"
         ".aura-home-cards-wrap{margin-top:16px;position:relative;z-index:4;}"
         ".aura-hcard-badge{width:44px;height:44px;border-radius:13px;margin:0 auto 12px auto;display:flex;align-items:center;justify-content:center;}"
         ".aura-hcard-title{font-size:15px;font-weight:500;color:#F5F0FF;margin:0 0 4px 0;line-height:1.25;}"

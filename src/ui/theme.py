@@ -1,4 +1,4 @@
-"""AURA Dark Purple Theme & shared CSS injection (sidebar completely hidden)."""
+"""AURA Dark Purple Theme & shared CSS for full-width header, inner content wrapper, logo, and footer."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ PALETTE: dict[str, str] = {
     "text_primary": "#F5F0FF",
     "text_muted": "#B7A8E6",
     "border": "rgba(139, 92, 246, 0.35)",
-    "success": "#22C55E",
+    "success": "#34D399",
     "warning": "#FBBF24",
     "danger": "#FB7185",
 }
@@ -40,9 +40,14 @@ _SHARED_CSS = """
     to { opacity: 1; transform: translateY(0px); }
 }
 
-@keyframes auraAmbientGlow {
-    0%, 100% { opacity: 0.75; }
-    50% { opacity: 1; }
+@keyframes auraLogoBlink {
+    0%, 92%, 100% { transform: scaleY(1); }
+    96% { transform: scaleY(0.1); }
+}
+
+@keyframes auraLogoFloat {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-1.5px); }
 }
 
 /* Completely remove Streamlit sidebar & collapse controls */
@@ -54,37 +59,37 @@ _SHARED_CSS = """
     width: 0 !important;
 }
 
-/* Global canvas */
+/* Global canvas & flush layout */
 html, body, [data-testid="stAppViewContainer"] {
     background-color: var(--aura-bg) !important;
     color: var(--aura-text) !important;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
-[data-testid="stAppViewContainer"]::before {
-    content: "";
-    position: fixed;
-    top: -15%;
-    right: -10%;
-    width: 520px;
-    height: 520px;
-    background: radial-gradient(circle, rgba(139, 92, 246, 0.14) 0%, rgba(109, 40, 217, 0.06) 45%, transparent 72%);
-    pointer-events: none;
-    z-index: 0;
-    animation: auraAmbientGlow 8s ease-in-out infinite;
-}
-
 [data-testid="stHeader"] {
+    height: 0 !important;
+    min-height: 0 !important;
     background: transparent !important;
-    border-bottom: none !important;
-    height: 0.5rem !important;
+    border: none !important;
+    padding: 0 !important;
 }
 
-.main .block-container {
-    padding-top: 0.6rem !important;
-    padding-bottom: 2.5rem !important;
-    max-width: 1180px !important;
-    animation: auraFadeIn 0.3s ease-out;
+.main .block-container,
+[data-testid="stMainBlockContainer"] {
+    padding: 0 !important;
+    max-width: 100% !important;
+}
+
+/* Centered 1200px inner content wrapper for everything except full-width topnav & footer */
+[data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] > .stElementContainer:not(:has(.st-key-topnav)):not(:has(.st-key-aura_footer)),
+[data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"]:not(:has(.st-key-topnav)):not(:has(.st-key-aura_footer)) {
+    max-width: 1200px !important;
+    width: 100% !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    padding-left: 24px !important;
+    padding-right: 24px !important;
+    box-sizing: border-box !important;
 }
 
 h1, h2, h3, .aura-display-font {
@@ -99,44 +104,159 @@ code, pre {
     color: #E9D5FF !important;
 }
 
-/* Sticky Top Navigation Bar (solid surface, no backdrop-filter) */
-.st-key-aura_topnav {
-    position: sticky;
-    top: 0;
-    z-index: 999;
-    background: rgba(8, 4, 24, 0.95);
-    border: 1px solid rgba(139, 92, 246, 0.35);
-    border-radius: 16px;
-    padding: 0.45rem 0.9rem;
-    margin-bottom: 1.1rem;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+/* Pure CSS + inline SVG AURA Orb Logo */
+.aura-orb-logo {
+    position: relative;
+    flex-shrink: 0;
+    background: transparent;
 }
 
-.st-key-aura_topnav [data-testid="stPageLink-NavLink"] {
-    background: transparent;
-    border: 1px solid transparent;
+.aura-orb-glow {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 50%, rgba(150, 100, 255, .65) 0%, rgba(111, 60, 245, .32) 52%, rgba(111, 60, 245, 0) 72%);
+}
+
+.aura-orb-rim {
+    position: absolute;
+    inset: 7%;
+    border-radius: 50%;
+    border: 1px solid rgba(205, 180, 255, .28);
+}
+
+.aura-orb-face {
+    position: absolute;
+    inset: 0;
+    filter: drop-shadow(0 0 4px rgba(150, 100, 255, .95));
+    animation: auraLogoFloat 3.5s ease-in-out infinite;
+    will-change: transform;
+}
+
+.aura-orb-eye {
+    position: absolute;
+    top: 33%;
+    width: 15%;
+    height: 26%;
+    border-radius: 50%;
+    background: radial-gradient(circle at 40% 30%, #f1e8ff, #9a6bff 70%);
+    animation: auraLogoBlink 5s ease-in-out infinite;
+    transform-origin: center;
+    will-change: transform;
+}
+
+.aura-orb-eye-l { left: 28%; }
+.aura-orb-eye-r { right: 28%; }
+
+@media (prefers-reduced-motion: reduce) {
+    .aura-orb-face, .aura-orb-eye { animation: none !important; }
+}
+
+/* Full-width flush Top Navigation Bar */
+.st-key-topnav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    width: 100% !important;
+    min-height: 76px;
+    background: rgba(8, 4, 24, 0.95);
+    border-bottom: 1px solid rgba(139, 92, 246, 0.35);
+    box-shadow: 0 1px 24px rgba(139, 92, 246, 0.25);
+    border-radius: 0 !important;
+    padding: 8px 24px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+}
+
+.st-key-topnav > [data-testid="stVerticalBlock"] {
+    width: 100% !important;
+    gap: 0 !important;
+}
+
+/* Center pill group container */
+.st-key-topnav_pills {
+    background: rgba(139, 92, 246, 0.08);
+    border: 1px solid rgba(139, 92, 246, 0.25);
     border-radius: 999px;
-    padding: 0.35rem 0.65rem;
-    justify-content: center;
+    padding: 4px;
+    margin: 0 auto;
+}
+
+.st-key-topnav_pills > [data-testid="stVerticalBlock"],
+.st-key-topnav_pills [data-testid="stHorizontalBlock"] {
+    gap: 4px !important;
+    align-items: center !important;
+}
+
+.st-key-topnav_pills [data-testid="stPageLink-NavLink"] {
+    white-space: nowrap !important;
+    overflow: visible !important;
+    padding: 7px 14px !important;
+    border-radius: 999px !important;
+    color: #B7A8E6 !important;
+    background: transparent !important;
+    border: none !important;
+    justify-content: center !important;
+    min-height: 0 !important;
     transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
-.st-key-aura_topnav [data-testid="stPageLink-NavLink"]:hover {
-    background: rgba(139, 92, 246, 0.16);
-    border-color: rgba(192, 132, 252, 0.4);
+.st-key-topnav_pills [data-testid="stPageLink-NavLink"]:hover {
+    color: #F5F0FF !important;
+    background: rgba(139, 92, 246, 0.18) !important;
 }
 
-.st-key-aura_topnav [data-testid="stPageLink-NavLink"][aria-current="page"] {
-    background: rgba(139, 92, 246, 0.26) !important;
-    border: 1px solid rgba(192, 132, 252, 0.65) !important;
-    box-shadow: 0 0 16px rgba(139, 92, 246, 0.42);
+.st-key-topnav_pills [data-testid="stPageLink-NavLink"][aria-current="page"] {
+    background: linear-gradient(135deg, #7C4DFF, #5B2FD6) !important;
+    color: #ffffff !important;
+    box-shadow: 0 0 16px rgba(124, 77, 255, 0.6) !important;
 }
 
-.st-key-aura_topnav [data-testid="stPageLink-NavLink"] p {
-    font-size: 0.84rem !important;
+.st-key-topnav_pills [data-testid="stPageLink-NavLink"] p {
+    font-size: 13px !important;
     font-weight: 500 !important;
-    color: var(--aura-text) !important;
+    white-space: nowrap !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    color: inherit !important;
+    margin: 0 !important;
+}
+
+@media (max-width: 900px) {
+    .st-key-topnav {
+        padding: 8px 14px;
+    }
+    .st-key-topnav_pills {
+        overflow-x: auto !important;
+        max-width: 100% !important;
+    }
+    .st-key-topnav_pills [data-testid="stHorizontalBlock"] {
+        flex-wrap: nowrap !important;
+        width: max-content !important;
+    }
+}
+
+/* Status pill */
+.aura-nav-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    color: #F5F0FF;
+    border: 1px solid rgba(139, 92, 246, 0.35);
+    background: rgba(139, 92, 246, 0.10);
+    border-radius: 999px;
+    padding: 6px 12px;
     white-space: nowrap;
+}
+
+.aura-nav-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
 }
 
 /* Hero & Page Headers */
@@ -160,9 +280,8 @@ code, pre {
     width: 54px;
     height: 54px;
     border-radius: 15px;
-    background: radial-gradient(ellipse at 32% 22%, #c3a2ff 0%, #6f3cf5 45%, #2c0f8f 85%, #1a0a60 100%);
-    border: 1.5px solid rgba(205, 180, 255, 0.72);
-    box-shadow: 0 0 24px rgba(139, 92, 246, 0.45), inset 0 0 14px rgba(215, 190, 255, 0.45);
+    background: rgba(18, 10, 46, 0.9);
+    border: 1px solid rgba(139, 92, 246, 0.45);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -242,9 +361,7 @@ code, pre {
     line-height: 1.5;
 }
 
-.aura-explain-steps li {
-    margin-bottom: 0.22rem;
-}
+.aura-explain-steps li { margin-bottom: 0.22rem; }
 
 .aura-explain-meta {
     display: grid;
@@ -272,7 +389,7 @@ code, pre {
     margin-bottom: 0.15rem;
 }
 
-/* Pill badges (green strictly reserved for genuine validated/success status) */
+/* Pill badges */
 .aura-pill {
     display: inline-flex;
     align-items: center;
@@ -299,9 +416,9 @@ code, pre {
 }
 
 .aura-pill-success {
-    background: rgba(34, 197, 94, 0.14);
-    border-color: rgba(34, 197, 94, 0.48);
-    color: #4ADE80;
+    background: rgba(52, 211, 153, 0.14);
+    border-color: rgba(52, 211, 153, 0.48);
+    color: #34D399;
 }
 
 .aura-pill-warn {
@@ -316,7 +433,7 @@ code, pre {
     color: #FB7185;
 }
 
-/* Metrics */
+/* Metrics, Buttons, Panels, Inputs, Chat */
 [data-testid="stMetric"] {
     background: var(--aura-panel) !important;
     border: 1px solid var(--aura-border) !important;
@@ -335,7 +452,6 @@ code, pre {
     font-family: 'Space Grotesk', sans-serif !important;
 }
 
-/* Buttons */
 .stButton > button, .stFormSubmitButton > button {
     background: rgba(18, 10, 46, 0.9) !important;
     color: var(--aura-text) !important;
@@ -358,11 +474,6 @@ code, pre {
     border: 1px solid rgba(192, 132, 252, 0.55) !important;
 }
 
-.stButton > button[kind="primary"]:hover, .stFormSubmitButton > button[kind="primary"]:hover {
-    box-shadow: 0 0 24px rgba(139, 92, 246, 0.45) !important;
-}
-
-/* Panels, Expanders, Containers, Inputs, Tables */
 [data-testid="stForm"],
 [data-testid="stExpander"],
 [data-testid="stVerticalBlockBorderWrapper"] {
@@ -386,7 +497,6 @@ code, pre {
     border-radius: 12px !important;
 }
 
-/* Chat bubbles & input */
 [data-testid="stChatMessage"] {
     background: var(--aura-panel) !important;
     border: 1px solid var(--aura-border) !important;
@@ -402,50 +512,93 @@ code, pre {
     border-radius: 16px !important;
 }
 
-[data-testid="stChatInput"]:focus-within {
-    border-color: var(--aura-orchid) !important;
-    box-shadow: 0 0 18px rgba(139, 92, 246, 0.3) !important;
-}
-
 [data-testid="stChatInput"] button {
     background: linear-gradient(135deg, #8B5CF6 0%, #6D28D9 100%) !important;
     color: #F5F0FF !important;
     border-radius: 10px !important;
 }
 
-/* Footer */
+/* Full-width flush Footer */
 .st-key-aura_footer {
-    margin-top: 2.5rem;
-    padding-top: 1.25rem;
-    border-top: 1px solid rgba(139, 92, 246, 0.35);
-    background: rgba(8, 4, 24, 0.65);
-    border-radius: 16px;
-    padding: 1.25rem 1.25rem 0.9rem 1.25rem;
+    position: relative;
+    width: 100% !important;
+    margin-top: 40px;
+    margin-bottom: 0 !important;
+    border-radius: 0 !important;
+    background: rgba(10, 5, 30, 0.92);
+    padding: 40px 48px 20px 48px;
+    box-sizing: border-box;
+}
+
+.st-key-aura_footer::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, #8B5CF6, #F26A1B, #8B5CF6, transparent);
 }
 
 .st-key-aura_footer [data-testid="stPageLink-NavLink"] {
-    padding: 0.12rem 0.25rem !important;
+    padding: 0 !important;
+    margin-bottom: 10px !important;
     background: transparent !important;
     border: none !important;
+    min-height: 0 !important;
+    justify-content: flex-start !important;
 }
 
 .st-key-aura_footer [data-testid="stPageLink-NavLink"] p {
-    font-size: 0.84rem !important;
-    color: var(--aura-muted) !important;
+    font-size: 13px !important;
+    color: #B7A8E6 !important;
+    margin: 0 !important;
 }
 
 .st-key-aura_footer [data-testid="stPageLink-NavLink"]:hover p {
-    color: var(--aura-orchid) !important;
+    color: #F5F0FF !important;
 }
 
-@media (max-width: 900px) {
-    .main .block-container {
-        padding-left: 0.85rem !important;
-        padding-right: 0.85rem !important;
-    }
-    .aura-hero-title {
-        font-size: 1.35rem;
-    }
+.aura-footer-heading {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: #8B5CF6;
+    margin: 0 0 12px 0;
+}
+
+.aura-footer-link {
+    display: block;
+    font-size: 13px;
+    color: #B7A8E6 !important;
+    text-decoration: none;
+    margin-bottom: 10px;
+}
+
+.aura-footer-link:hover {
+    color: #F5F0FF !important;
+}
+
+.aura-footer-chip {
+    display: inline-block;
+    font-size: 11px;
+    color: #C9B8FF;
+    border: 1px solid rgba(139, 92, 246, 0.35);
+    border-radius: 999px;
+    padding: 3px 10px;
+}
+
+.aura-footer-bottom {
+    margin-top: 22px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(139, 92, 246, 0.2);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 12px;
+    color: #8B7FB5;
 }
 </style>
 """

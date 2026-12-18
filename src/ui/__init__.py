@@ -1,7 +1,7 @@
 """Reusable AURA UI theme, navigation, branding, and explanation components."""
 
 from src.ui.branding import (
-    AURA_SQUIRCLE_SVG,
+    render_aura_logo,
     render_chat_hero,
     render_footer,
     render_nav,
@@ -17,7 +17,7 @@ from src.ui.theme import PALETTE, inject_luminous_theme
 
 __all__ = [
     "PALETTE",
-    "AURA_SQUIRCLE_SVG",
+    "render_aura_logo",
     "inject_luminous_theme",
     "render_nav",
     "render_footer",
