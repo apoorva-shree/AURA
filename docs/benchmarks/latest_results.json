@@ -1,0 +1,266 @@
+{
+  "intent_evaluation": {
+    "dataset_size": 114,
+    "correct": 109,
+    "accuracy_pct": 95.61,
+    "per_intent": {
+      "help": {
+        "correct": 6,
+        "total": 6,
+        "accuracy_pct": 100.0
+      },
+      "memory_delete": {
+        "correct": 4,
+        "total": 6,
+        "accuracy_pct": 66.67
+      },
+      "memory_list": {
+        "correct": 4,
+        "total": 6,
+        "accuracy_pct": 66.67
+      },
+      "memory_propose": {
+        "correct": 6,
+        "total": 6,
+        "accuracy_pct": 100.0
+      },
+      "preference_view": {
+        "correct": 6,
+        "total": 6,
+        "accuracy_pct": 100.0
+      },
+      "prob_bn": {
+        "correct": 6,
+        "total": 6,
+        "accuracy_pct": 100.0
+      },
+      "prob_gmm": {
+        "correct": 6,
+        "total": 6,
+        "accuracy_pct": 100.0
+      },
+      "prob_hmm": {
+        "correct": 6,
+        "total": 6,
+        "accuracy_pct": 100.0
+      },
+      "puzzle_eight": {
+        "correct": 5,
+        "total": 6,
+        "accuracy_pct": 83.33
+      },
+      "puzzle_hanoi": {
+        "correct": 6,
+        "total": 6,
+        "accuracy_pct": 100.0
+      },
+      "puzzle_wumpus": {
+        "correct": 6,
+        "total": 6,
+        "accuracy_pct": 100.0
+      },
+      "shortest_path_astar": {
+        "correct": 6,
+        "total": 6,
+        "accuracy_pct": 100.0
+      },
+      "shortest_path_bfs": {
+        "correct": 6,
+        "total": 6,
+        "accuracy_pct": 100.0
+      },
+      "shortest_path_dfs": {
+        "correct": 6,
+        "total": 6,
+        "accuracy_pct": 100.0
+      },
+      "shortest_path_dstar_lite": {
+        "correct": 6,
+        "total": 6,
+        "accuracy_pct": 100.0
+      },
+      "shortest_path_ids": {
+        "correct": 6,
+        "total": 6,
+        "accuracy_pct": 100.0
+      },
+      "task_schedule": {
+        "correct": 6,
+        "total": 6,
+        "accuracy_pct": 100.0
+      },
+      "unbuilt_feature": {
+        "correct": 6,
+        "total": 6,
+        "accuracy_pct": 100.0
+      },
+      "unknown": {
+        "correct": 6,
+        "total": 6,
+        "accuracy_pct": 100.0
+      }
+    },
+    "misclassified": [
+      {
+        "text": "Run A* Manhattan on this 8 puzzle: 4 1 3 7 2 5 0 8 6",
+        "expected": "puzzle_eight",
+        "predicted": "shortest_path_astar"
+      },
+      {
+        "text": "List approved memories",
+        "expected": "memory_list",
+        "predicted": "unknown"
+      },
+      {
+        "text": "List my saved memory notes",
+        "expected": "memory_list",
+        "predicted": "unknown"
+      },
+      {
+        "text": "Delete all saved memories",
+        "expected": "memory_delete",
+        "predicted": "unknown"
+      },
+      {
+        "text": "Please forget all my memories",
+        "expected": "memory_delete",
+        "predicted": "unknown"
+      }
+    ]
+  },
+  "search_benchmark": {
+    "runs": [
+      {
+        "scenario": "campus_6_nodes",
+        "algorithm": "bfs",
+        "path_length_edges": 2,
+        "cost": 11.0,
+        "expanded": 2,
+        "runtime_ms": 0.0209,
+        "validated": true
+      },
+      {
+        "scenario": "campus_6_nodes",
+        "algorithm": "astar",
+        "path_length_edges": 3,
+        "cost": 6.0,
+        "expanded": 4,
+        "runtime_ms": 0.0258,
+        "validated": true
+      },
+      {
+        "scenario": "campus_6_nodes",
+        "algorithm": "dfs",
+        "path_length_edges": 2,
+        "cost": 11.0,
+        "expanded": 2,
+        "runtime_ms": 0.0165,
+        "validated": true
+      },
+      {
+        "scenario": "campus_6_nodes",
+        "algorithm": "ids",
+        "path_length_edges": 2,
+        "cost": 11.0,
+        "expanded": 3,
+        "runtime_ms": 0.021,
+        "validated": true
+      },
+      {
+        "scenario": "campus_6_nodes",
+        "algorithm": "dstar_lite",
+        "path_length_edges": 3,
+        "cost": 6.0,
+        "expanded": 6,
+        "runtime_ms": 0.135,
+        "validated": true
+      },
+      {
+        "scenario": "grid_25_nodes",
+        "algorithm": "bfs",
+        "path_length_edges": 8,
+        "cost": 26.0,
+        "expanded": 23,
+        "runtime_ms": 0.0261,
+        "validated": true
+      },
+      {
+        "scenario": "grid_25_nodes",
+        "algorithm": "astar",
+        "path_length_edges": 8,
+        "cost": 17.0,
+        "expanded": 23,
+        "runtime_ms": 0.0635,
+        "validated": true
+      },
+      {
+        "scenario": "grid_25_nodes",
+        "algorithm": "dfs",
+        "path_length_edges": 8,
+        "cost": 26.0,
+        "expanded": 8,
+        "runtime_ms": 0.0208,
+        "validated": true
+      },
+      {
+        "scenario": "grid_25_nodes",
+        "algorithm": "ids",
+        "path_length_edges": 8,
+        "cost": 26.0,
+        "expanded": 108,
+        "runtime_ms": 0.2424,
+        "validated": true
+      },
+      {
+        "scenario": "grid_25_nodes",
+        "algorithm": "dstar_lite",
+        "path_length_edges": 8,
+        "cost": 17.0,
+        "expanded": 24,
+        "runtime_ms": 0.4625,
+        "validated": true
+      }
+    ],
+    "dstar_replan_vs_astar": {
+      "dstar_cost": 10.0,
+      "dstar_expanded": 5,
+      "dstar_runtime_ms": 0.0858,
+      "dstar_validated": true,
+      "fresh_astar_cost": 10.0,
+      "fresh_astar_expanded": 5,
+      "fresh_astar_runtime_ms": 0.0218,
+      "fresh_astar_validated": true,
+      "costs_match": true
+    }
+  },
+  "optimizer_30_seed_benchmark": {
+    "seeds": 30,
+    "available_hours": 8.0,
+    "task_count": 10,
+    "hill_climbing": {
+      "mean_fitness": 240.375,
+      "median_fitness": 244.0,
+      "stdev_fitness": 6.362,
+      "min_fitness": 226.0,
+      "max_fitness": 244.0,
+      "mean_runtime_ms": 8.734,
+      "validated_runs": 30,
+      "total_runs": 30
+    },
+    "simulated_annealing": {
+      "mean_fitness": 243.992,
+      "median_fitness": 244.0,
+      "stdev_fitness": 0.046,
+      "min_fitness": 243.75,
+      "max_fitness": 244.0,
+      "mean_runtime_ms": 9.504,
+      "validated_runs": 30,
+      "total_runs": 30
+    },
+    "comparison": {
+      "sa_wins": 8,
+      "hc_wins": 1,
+      "ties": 21
+    }
+  }
+}
